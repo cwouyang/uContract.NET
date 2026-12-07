@@ -134,11 +134,14 @@ public class EnsureAssignableSameSharedInstanceTests
             { () => new WeakReference<object>(new object()), typeof(WeakReference<>) },
             { () => new ConditionalWeakTable<object, object>(), typeof(ConditionalWeakTable<,>) },
             { () => new AsyncLocal<int>(), typeof(AsyncLocal<>) },
-            // System.Threading.Lock is the stand-in of LockStandIn.cs: this suite runs on net8.0.
-#pragma warning disable CS9216 // A lock on a Lock converted to another type takes a monitor lock; this net8.0 stand-in of LockStandIn.cs is converted to object on purpose and no lock statement uses it.
+            // System.Threading.Lock is the real type from .NET 9 and the stand-in of LockStandIn.cs on net8.0.
+#pragma warning disable CS9216 // A lock on a Lock converted to another type takes a monitor lock; a Lock is converted to object on purpose here and no lock statement uses it.
             { () => new System.Threading.Lock(), typeof(System.Threading.Lock) },
 #pragma warning restore CS9216
+#if !NET9_0_OR_GREATER
+            // System.Threading.Lock is sealed from .NET 9 (CS0509), so a derived class exists only against the net8.0 stand-in.
             { () => new DerivedLock(), typeof(System.Threading.Lock) },
+#endif
             { () => new SafeFileHandle(IntPtr.Zero, ownsHandle: false), typeof(CriticalFinalizerObject) },
             { () => s_uninitializedComObject, typeof(ComObject) },
         };
@@ -164,7 +167,10 @@ public class EnsureAssignableSameSharedInstanceTests
         }
     }
 
+#if !NET9_0_OR_GREATER
+    // System.Threading.Lock is sealed from .NET 9 (CS0509), so a derived class exists only against the net8.0 stand-in.
     private sealed class DerivedLock : System.Threading.Lock;
+#endif
 
     // A ComObject cannot be constructed without a COM interface pointer. The instance is never initialised,
     // so its finalizer must not run: this field keeps it reachable for the life of the process.

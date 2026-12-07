@@ -98,11 +98,14 @@ public sealed class SharedTypesTests
         }
     }
 
-    // System.Threading.Lock exists from .NET 9 only and this suite runs on net8.0, so LockStandIn.cs declares a
-    // type with that full name here. The rule matches the full name, so the stand-in exercises the same check.
+    // The rule matches the full name System.Threading.Lock. On net8.0 that type does not exist, so LockStandIn.cs
+    // declares one with that full name; from .NET 9 it is the real type.
     [Theory]
     [InlineData(typeof(System.Threading.Lock))]
+#if !NET9_0_OR_GREATER
+    // System.Threading.Lock is sealed from .NET 9 (CS0509), so a derived class exists only against the net8.0 stand-in.
     [InlineData(typeof(DerivedLock))]
+#endif
     public void IsShared_WhenTypeIsNamedSystemThreadingLockOrDerivesFromIt_ReturnsTrue(Type type)
     {
         Assert.True(SharedTypes.IsShared(type));
@@ -282,7 +285,10 @@ public sealed class SharedTypesTests
         public int Compare(string? x, string? y) => string.CompareOrdinal(x, y);
     }
 
+#if !NET9_0_OR_GREATER
+    // System.Threading.Lock is sealed from .NET 9 (CS0509), so a derived class exists only against the net8.0 stand-in.
     private sealed class DerivedLock : System.Threading.Lock;
+#endif
 
     private sealed class InvalidCriticalHandle : CriticalHandleZeroOrMinusOneIsInvalid
     {

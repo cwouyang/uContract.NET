@@ -2141,11 +2141,16 @@ public static class Program
         // ReadOnlySetStandIn.cs). The library has no reference to a type of that name, so the check shows that
         // the method accepts a type by the full name of its generic type definition. The other checks of this
         // method that expect no exception with postconditions on pass a type that is, derives from or implements
-        // a type that the library refers to.
+        // a type that the library refers to. On .NET 9 and later the instance is the framework type.
         yield return new Check(
             91,
             "EnsureImmutableCollection class with the full name of ReadOnlySet",
+#if NET9_0_OR_GREATER
+            static () =>
+                NoResult(static () => Contract.EnsureImmutableCollection(new ReadOnlySet<int>(new HashSet<int>()))),
+#else
             static () => NoResult(static () => Contract.EnsureImmutableCollection(new ReadOnlySet<int>())),
+#endif
             Expect.Ok,
             Expect.Ok
         );
