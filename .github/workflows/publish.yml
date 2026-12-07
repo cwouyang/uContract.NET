@@ -50,8 +50,12 @@ jobs:
         run: |
           for pkg in ./nupkg/*.nupkg; do
             listing=$(unzip -Z1 "$pkg")
-            grep -qxF 'lib/net8.0/uContract.dll' <<< "$listing"
-            grep -qxF 'lib/net10.0/uContract.dll' <<< "$listing"
+            for entry in lib/net8.0/uContract.dll lib/net10.0/uContract.dll; do
+              if ! grep -qxF "$entry" <<< "$listing"; then
+                echo "::error::$pkg lacks $entry"
+                exit 1
+              fi
+            done
           done
 
       - name: Upload package artifact

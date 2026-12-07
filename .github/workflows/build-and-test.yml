@@ -50,6 +50,7 @@ jobs:
         run: dotnet test --no-build --verbosity normal
 
       - name: List installed .NET runtimes
+        if: always()
         run: dotnet --list-runtimes
 
       # The package ships the Release build; test that configuration too.
