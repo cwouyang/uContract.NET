@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
-    <!-- 3.0.0 keeps net8.0 on purpose although .NET 8 is out of support (#82). Without this, an SDK that lists net8.0 as end-of-life emits NETSDK1138 for the test and smoke projects, which the -warnaserror smoke publish turns into an error. The check is turned off for net8.0 only; it stays on for net10.0 so that its end of support surfaces. -->
+    <!-- 3.0.0 keeps net8.0 on purpose although .NET 8 is out of support (#82). Without this, an SDK that lists net8.0 as end-of-life emits NETSDK1138 for the smoke project, which the -warnaserror smoke publish turns into an error. The check is turned off for net8.0 only; it stays on for net10.0 so that its end of support surfaces. -->
     <CheckEolTargetFramework Condition="'$(TargetFramework)' == 'net8.0'">false</CheckEolTargetFramework>
     <LangVersion>12.0</LangVersion>
     <Nullable>enable</Nullable>

@@ -370,9 +370,11 @@ expectations, `tests/.editorconfig`) were approved by the maintainer on 2026-12-
   (`Condition="'$(TargetFramework)' == 'net8.0'"`; maintainer, 2026-12-07), with a comment that
   cites #82. Measured in the `Microsoft.NET.EolTargetFrameworks.targets` of SDK
   10.0.403: the property gates only NETSDK1138 (`_CheckForEolTargetFrameworks`); its default
-  applies only to projects that are not libraries, so to the test and smoke projects and not to
-  `src`. The `TreatWarningsAsErrors` property does not escalate NETSDK1138, but the `-warnaserror`
-  of the smoke publish does. The EOL list of SDK 10.0.403 does not yet include `net8.0`. The
+  applies only to projects that are not libraries when the SDK evaluates it, so to the smoke
+  project and not to `src`; `uContract.Tests` becomes an Exe only later, through
+  `Microsoft.NET.Test.Sdk`, so the property stays empty there and the SDK does not run the check. The
+  `TreatWarningsAsErrors` property does not escalate NETSDK1138, but the `-warnaserror` of the
+  smoke publish does. The EOL list of SDK 10.0.403 does not yet include `net8.0`. The
   check stays on for `net10.0`: NETSDK1138 still fires for `net10.0` once an SDK lists it as
   end-of-life (.NET 10 support ends 2028-11), and the `-warnaserror` smoke publish then fails
   loudly. Measured with a temporary item that listed 8.0 and 10.0 as end-of-life: NETSDK1138 for
