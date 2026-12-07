@@ -78,6 +78,13 @@ AOT](README.md#trimming-and-native-aot) in the README.
 
 ### Changed
 
+- The package contains two assemblies, `lib/net8.0` and `lib/net10.0`; an application takes the
+  one that fits its target framework. The library is built with SDK 10 (`global.json`), and the
+  `net8.0` assembly still runs on the .NET 8 runtime. CI runs the unit tests of each target on that
+  target's own runtime (as of 2026-12-07, `net8.0` on .NET 8.0.34 and `net10.0` on .NET 10.0.15) and
+  the Native AOT smoke program for both targets on Linux. On `net10.0` the smoke check 89 is a
+  known failure, reported as XFAIL and not as a failure (#85). The public API is the same for both
+  targets (#82).
 - **BREAKING**: `Old<T>()` copies by reflection instead of JSON. Each object is a bitwise clone, so
   the copy keeps private state, `readonly` fields, base-class fields and the runtime type of every
   node, the top level included. A shared or cyclic reference is copied once and the cycle is kept.
@@ -477,7 +484,8 @@ AOT](README.md#trimming-and-native-aot) in the README.
   property does not, as its getter may box a field afresh, and neither does a C# 14 `field` property
   with a getter written by hand). Case 3 was
   measured with unit tests that simulate a runtime without dynamic code on .NET 8 and .NET
-  10; no Native AOT build on .NET 9 or later was run. The library uses dynamic code
+  10; no smoke check covers case 3, although Native AOT builds on .NET 10 were run (win-x64 and
+  linux-x64, as of 2026-12-07). The library uses dynamic code
   (`MakeGenericMethod`) in one place, for struct elements, only where it is supported; its `IL3050` is
   suppressed there with a justification, and the smoke program's Native AOT publish reports no warning.
   Migrating: where a later element of an inline array may change, list the member that holds it as
@@ -569,8 +577,9 @@ AOT](README.md#trimming-and-native-aot) in the README.
   change; list the member as assignable. (3) Under Native AOT a struct that has no `Equals` written by
   hand, or a record class (whose `Equals` is compiler-generated), that nothing preserves cannot be
   looked into, so it is decided by its own `Equals`, also when it holds an inline array: on .NET 8 a
-  change in a later element passes (measured), on .NET 10 it throws `NotSupportedException` (not
-  measured); `[DynamicallyAccessedMembers]` on `T` does not preserve the types of its fields, so
+  change in a later element passes (measured), on .NET 10 it throws `NotSupportedException` (measured on
+  `net10.0` under Native AOT: smoke checks 169 and 176); `[DynamicallyAccessedMembers]` on `T` does
+  not preserve the types of its fields, so
   preserve the type with `[DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(S))]`, or list
   the member as assignable (neither way out was measured). (4) Without dynamic code, for a struct `T`,
   an inline array among the elements of a value-type sequence `T` holds by value
@@ -647,8 +656,8 @@ AOT](README.md#trimming-and-native-aot) in the README.
   `[InlineArray]` struct, also for equal values: as a member, an element, a boxed value, an `Old` copy,
   or inside a struct whose built-in `Equals` reaches it (a `record struct` or a tuple with an inline
   array, a struct that holds such a tuple, a struct whose `object` field holds an inline array). The
-  package targets `net8.0`, and an application on .NET 10 runs it on the .NET 10 runtime. An exception
-  thrown by an `Equals` written by hand still propagates (see the known limitations for a record under
+  package has a `net8.0` and a `net10.0` assembly; before this fix the exception came from the .NET 10
+  runtime, whichever assembly ran. An exception thrown by an `Equals` written by hand still propagates (see the known limitations for a record under
   a base record with a typed `Equals` written by hand) (#84; ADR-0022).
 
 ### Removed

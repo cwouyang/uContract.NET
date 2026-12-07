@@ -210,7 +210,7 @@ public class EnsureImmutableCollectionInterfaceTests
     [Fact]
     public void EnsureImmutableCollection_WhenNullableImmutableArrayWithValue_ReturnsCollection()
     {
-        ImmutableArray<int> content = ImmutableArray.Create(1);
+        ImmutableArray<int> content = [1];
         ImmutableArray<int>? argument = content;
 
         ImmutableArray<int>? result = Contract.EnsureImmutableCollection(argument);
@@ -223,7 +223,7 @@ public class EnsureImmutableCollectionInterfaceTests
     public unsafe void EnsureImmutableCollection_WhenImmutableListOfFunctionPointerArrays_ReturnsCollection()
     {
         delegate* <void>[] element = [&TargetFunction];
-        ImmutableList<delegate* <void>[]> argument = ImmutableList.Create(element);
+        ImmutableList<delegate* <void>[]> argument = [element];
 
         ImmutableList<delegate* <void>[]> result = Contract.EnsureImmutableCollection(argument);
 

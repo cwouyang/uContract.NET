@@ -586,7 +586,7 @@ public unsafe class EnsureAssignableArrayAsTTests
     [Fact]
     public void EnsureAssignable_WhenTIsAnArrayOfObjectAndAnArrayOfStringsStandsAgainstAnArrayOfObjectOfEqualContent_DoesNotThrow()
     {
-        object[] actual = new string[] { "a" };
+        object[] actual = (string[])["a"];
         object[] expected = ["a"];
         Assert.NotSame(actual, expected);
         Assert.NotEqual(expected.GetType(), actual.GetType());
@@ -613,8 +613,8 @@ public unsafe class EnsureAssignableArrayAsTTests
     [Fact]
     public void EnsureAssignable_WhenTIsEnumerableOfIntegersAndOneElementOfTwoArraysDiffers_ReportsTheArrayAsComparedAsAWhole()
     {
-        IEnumerable<int> actual = new[] { 1, 2 };
-        IEnumerable<int> expected = new[] { 1, 3 };
+        IEnumerable<int> actual = (int[])[1, 2];
+        IEnumerable<int> expected = (int[])[1, 3];
         Assert.NotSame(actual, expected);
 
         PostconditionViolationException exception = Assert.Throws<PostconditionViolationException>(() =>
@@ -627,8 +627,8 @@ public unsafe class EnsureAssignableArrayAsTTests
     [Fact]
     public void EnsureAssignable_WhenTIsListInterfaceOfIntegersAndOneElementOfTwoArraysDiffers_ReportsTheArrayAsComparedAsAWhole()
     {
-        IList<int> actual = new[] { 1, 2 };
-        IList<int> expected = new[] { 1, 3 };
+        IList<int> actual = (int[])[1, 2];
+        IList<int> expected = (int[])[1, 3];
         Assert.NotSame(actual, expected);
 
         PostconditionViolationException exception = Assert.Throws<PostconditionViolationException>(() =>
@@ -641,8 +641,8 @@ public unsafe class EnsureAssignableArrayAsTTests
     [Fact]
     public void EnsureAssignable_WhenTIsReadOnlyListOfIntegersAndOneElementOfTwoArraysDiffers_ReportsTheArrayAsComparedAsAWhole()
     {
-        IReadOnlyList<int> actual = new[] { 1, 2 };
-        IReadOnlyList<int> expected = new[] { 1, 3 };
+        IReadOnlyList<int> actual = (int[])[1, 2];
+        IReadOnlyList<int> expected = (int[])[1, 3];
         Assert.NotSame(actual, expected);
 
         PostconditionViolationException exception = Assert.Throws<PostconditionViolationException>(() =>

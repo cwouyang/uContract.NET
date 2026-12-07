@@ -302,8 +302,8 @@ public class EnsureAssignableSequenceTests
     [Fact]
     public void EnsureAssignable_WhenTIsAnImmutableQueueAndItsElementDiffers_ReportsItsPrivateField()
     {
-        ImmutableQueue<int> actual = ImmutableQueue.Create(1);
-        ImmutableQueue<int> expected = ImmutableQueue.Create(2);
+        ImmutableQueue<int> actual = [1];
+        ImmutableQueue<int> expected = [2];
 
         PostconditionViolationException exception = Assert.Throws<PostconditionViolationException>(() =>
             Contract.EnsureAssignable(actual, expected)
@@ -315,8 +315,8 @@ public class EnsureAssignableSequenceTests
     [Fact]
     public void EnsureAssignable_WhenTIsAnImmutableQueueAndTheElementsAreEqual_DoesNotThrow()
     {
-        ImmutableQueue<int> actual = ImmutableQueue.Create(1);
-        ImmutableQueue<int> expected = ImmutableQueue.Create(1);
+        ImmutableQueue<int> actual = [1];
+        ImmutableQueue<int> expected = [1];
 
         Exception? exception = Record.Exception(() => Contract.EnsureAssignable(actual, expected));
 
@@ -326,8 +326,8 @@ public class EnsureAssignableSequenceTests
     [Fact]
     public void EnsureAssignable_WhenTIsAnImmutableStackAndItsElementDiffers_ReportsItsPrivateField()
     {
-        ImmutableStack<int> actual = ImmutableStack.Create(1);
-        ImmutableStack<int> expected = ImmutableStack.Create(2);
+        ImmutableStack<int> actual = [1];
+        ImmutableStack<int> expected = [2];
 
         PostconditionViolationException exception = Assert.Throws<PostconditionViolationException>(() =>
             Contract.EnsureAssignable(actual, expected)
@@ -339,8 +339,8 @@ public class EnsureAssignableSequenceTests
     [Fact]
     public void EnsureAssignable_WhenTIsAnImmutableStackAndTheElementsAreEqual_DoesNotThrow()
     {
-        ImmutableStack<int> actual = ImmutableStack.Create(1);
-        ImmutableStack<int> expected = ImmutableStack.Create(1);
+        ImmutableStack<int> actual = [1];
+        ImmutableStack<int> expected = [1];
 
         Exception? exception = Record.Exception(() => Contract.EnsureAssignable(actual, expected));
 
@@ -548,7 +548,7 @@ public class EnsureAssignableSequenceTests
     public void EnsureAssignable_WhenTIsAnEnumerableInterfaceAndAListAndAnArrayDifferInOneElement_ReportsTheElements()
     {
         IEnumerable<int> actual = ListOf(1, 2);
-        IEnumerable<int> expected = new[] { 1, 3 };
+        IEnumerable<int> expected = (int[])[1, 3];
 
         PostconditionViolationException exception = Assert.Throws<PostconditionViolationException>(() =>
             Contract.EnsureAssignable(actual, expected)
@@ -564,7 +564,7 @@ public class EnsureAssignableSequenceTests
     public void EnsureAssignable_WhenTIsAnEnumerableInterfaceAndAListAndAnArrayHoldEqualElements_DoesNotThrow()
     {
         IEnumerable<int> actual = ListOf(1, 2);
-        IEnumerable<int> expected = new[] { 1, 2 };
+        IEnumerable<int> expected = (int[])[1, 2];
 
         Exception? exception = Record.Exception(() => Contract.EnsureAssignable(actual, expected));
 

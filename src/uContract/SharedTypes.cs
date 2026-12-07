@@ -186,22 +186,12 @@ internal static class SharedTypes
             }
         }
 
-        if (DerivesFromNamed(type, LockFullName))
-        {
-            return InstanceOf(LockFullName);
-        }
-
-        if (typeof(CriticalFinalizerObject).IsAssignableFrom(type))
-        {
-            return InstanceOf(typeof(CriticalFinalizerObject).ToString());
-        }
-
-        if (typeof(ComObject).IsAssignableFrom(type))
-        {
-            return InstanceOf(typeof(ComObject).ToString());
-        }
-
-        return type.IsCOMObject ? "a COM object" : null;
+        return DerivesFromNamed(type, LockFullName) ? InstanceOf(LockFullName)
+            : typeof(CriticalFinalizerObject).IsAssignableFrom(type)
+                ? InstanceOf(typeof(CriticalFinalizerObject).ToString())
+            : typeof(ComObject).IsAssignableFrom(type) ? InstanceOf(typeof(ComObject).ToString())
+            : type.IsCOMObject ? "a COM object"
+            : null;
     }
 
     private static string InstanceOf(string typeName)
@@ -217,15 +207,14 @@ internal static class SharedTypes
         // would read that of a pointer to a function pointer, for which NamespaceCannotBeRead answers true
         // too; no object has such a runtime type. Whoever removes this early answer has to check, for each
         // test below, that it does not throw and does not answer true for these types.
-        if (IsArrayOfPointersOrFunctionPointers(type) || NamespaceCannotBeRead(type))
-        {
-            return false;
-        }
-
-        return IsInSharedCategory(type)
-            || Listed.Any(listed => listed.IsAssignableFrom(type))
-            || ListedGenerics.Any(definition => DerivesFromGeneric(type, definition))
-            || DerivesFromNamed(type, LockFullName);
+        return !IsArrayOfPointersOrFunctionPointers(type)
+            && !NamespaceCannotBeRead(type)
+            && (
+                IsInSharedCategory(type)
+                || Listed.Any(listed => listed.IsAssignableFrom(type))
+                || ListedGenerics.Any(definition => DerivesFromGeneric(type, definition))
+                || DerivesFromNamed(type, LockFullName)
+            );
     }
 
     // The runtime looks for the namespace of an array type in its innermost element type, and throws

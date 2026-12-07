@@ -91,10 +91,7 @@ public class CheckTests
     {
         const int value = 10;
 
-        await Task.Run(() =>
-        {
-            Contract.Check("value must be positive", () => value > 0);
-        });
+        await Task.Run(() => Contract.Check("value must be positive", () => value > 0));
 
         Assert.True(true);
     }
@@ -105,12 +102,8 @@ public class CheckTests
         const int value = -1;
 
         await Assert.ThrowsAsync<CheckViolationException>(async () =>
-        {
-            await Task.Run(() =>
-            {
-                Contract.Check("value must be positive", () => value > 0);
-            });
-        });
+            await Task.Run(() => Contract.Check("value must be positive", () => value > 0))
+        );
     }
 
     [Fact]
@@ -731,7 +724,7 @@ public class CheckUnsupportedOperationTests
     [Fact]
     public void CheckUnsupportedOperation_WhenUsedWithImmutableList_Works()
     {
-        ImmutableList<string> immutableList = ImmutableList.Create("Alice", "Bob");
+        ImmutableList<string> immutableList = ["Alice", "Bob"];
 
         bool result = Contract.CheckUnsupportedOperation(() =>
         {
@@ -745,7 +738,7 @@ public class CheckUnsupportedOperationTests
     [Fact]
     public void CheckUnsupportedOperation_WhenUsedWithImmutableArray_Works()
     {
-        ImmutableArray<int> immutableArray = ImmutableArray.Create(1, 2, 3);
+        ImmutableArray<int> immutableArray = [1, 2, 3];
 
         bool result = Contract.CheckUnsupportedOperation(() =>
         {
@@ -770,7 +763,7 @@ public class CheckUnsupportedOperationTests
     [Fact]
     public void CheckUnsupportedOperation_WhenUsedInContract_Works()
     {
-        ImmutableList<string> immutableList = ImmutableList.Create("Alice");
+        ImmutableList<string> immutableList = ["Alice"];
 
         Exception? exception = Record.Exception(() =>
             Contract.Check(
@@ -790,7 +783,7 @@ public class CheckUnsupportedOperationTests
     [Fact]
     public async Task CheckUnsupportedOperation_WhenUsedInAsyncContext_WorksCorrectly()
     {
-        ImmutableList<string> immutableList = ImmutableList.Create("Alice");
+        ImmutableList<string> immutableList = ["Alice"];
 
         bool result = await Task.Run(() =>
             Contract.CheckUnsupportedOperation(() =>

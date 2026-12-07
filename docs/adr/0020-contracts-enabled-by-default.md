@@ -12,6 +12,7 @@
 - **Amended**: 2026-10-07 — `Old<T>()` no longer deep-copies through JSON serialization; see [ADR-0022](0022-faithful-old-copies-and-robust-comparison.md) and the third Amendment under Implementation Notes
 - **Amended**: 2026-11-08 — the SDK pin in `global.json` moved to 8.0.427 (the 8.0.4xx band); see the fourth Amendment under Implementation Notes
 - **Amended**: 2026-11-09 — the plan for after .NET 8 end of support: a fallback on SDK 8.0.427 and a chosen, not yet done, move to SDK 10 with its prerequisites, gating 3.0.0; see the fifth Amendment under Implementation Notes
+- **Amended**: 2026-12-07 — status of the 2026-11-09 plans: the move to SDK 10 and the `net8.0`/`net10.0` library are done, the Native AOT smoke runs on both targets, the 8.0 advisory fallback stays with a new removal condition, the restore audits with `NuGetAuditMode=all`, and `CheckEolTargetFramework=false` and `tests/.editorconfig` are recorded ([issue #82](https://github.com/cwouyang/uContract.NET/issues/82), [PR #96](https://github.com/cwouyang/uContract.NET/pull/96)); see the sixth Amendment under Implementation Notes
 
 ---
 
@@ -240,6 +241,13 @@ are 8.0.33.
 
 ### Amendment (2026-11-09): After .NET 8 end of support
 
+> **Status update (2026-12-07):** the plans below were carried out in [PR #96](https://github.com/cwouyang/uContract.NET/pull/96) for
+> [issue #82](https://github.com/cwouyang/uContract.NET/issues/82). Build with SDK 10; `global.json` names 10.0.403 with `latestPatch`; the
+> library targets `net8.0` and `net10.0`; the Native AOT smoke runs on both targets; the 8.0
+> advisory fallback stays, and its removal condition is now "the `net8.0` target is dropped, or a
+> patched 8.0 pack exists". The statements below are kept as written on 2026-11-09; the sixth
+> Amendment (2026-12-07) records the details.
+
 For [issue #82](https://github.com/cwouyang/uContract.NET/issues/82). .NET 8 and .NET 9 reach end
 of support on 2026-11-10; .NET 10 (LTS) on 2028-11-14. Source: Microsoft's
 `releases-index.json`, fetched 2026-11-09.
@@ -325,6 +333,60 @@ from "先 C，再遷移到 .NET 10 (Recommended)", "只做 C" and "加上 D（�
   `net10.0`, and does not ship with #84 or #85 open.
 - The decision of this ADR is unchanged.
 
+
+### Amendment (2026-12-07): The move to SDK 10 is done ([#82](https://github.com/cwouyang/uContract.NET/issues/82))
+
+The decision of this ADR is unchanged. This Amendment records what became of the plans in the
+2026-11-09 Amendment; that Amendment is kept as written. The work is
+[PR #96](https://github.com/cwouyang/uContract.NET/pull/96). The move to SDK 10 and the
+`net8.0`/`net10.0` library were decided on 2026-11-09; the implementation design and the
+execution decisions below (the SDK pin, the smoke on both targets, XFAIL for #85, the per-target
+expectations, `tests/.editorconfig`) were approved by the maintainer on 2026-12-07.
+
+- **SDK and targets.** The build uses SDK 10. `global.json` names `"version": "10.0.403"` with
+  `"rollForward": "latestPatch"`. The pin is 10.0.403 because the maintainer's development machine had only
+  10.0.403 among the 10.0.4xx SDKs (plan decision D1); `latestPatch` never rolls down. CI's
+  `setup-dotnet` resolves the 10.0.4xx channel, so the
+  CI run used SDK 10.0.404. The library multi-targets `net8.0` and `net10.0` from 3.0.0
+  ([ADR-0001](0001-target-framework.md), second Amendment). `net9.0` is not targeted.
+- **The Native AOT smoke runs on both targets in CI.** Reason: the `net8.0` assembly is what
+  `net8.0` and `net9.0` consumers get, and the `net10.0` assembly is what .NET 10 consumers get;
+  each needs its own Native AOT evidence. This replaces the direction "run the Native AOT smoke on
+  `net10.0`" of the 2026-11-09 Amendment. Check 89 is reported as a known failure (XFAIL,
+  [#85](https://github.com/cwouyang/uContract.NET/issues/85)) on `net10.0`, and checks 165, 169, 174, 176 and 177 have per-target expectations;
+  the measurements are in [ADR-0021](0021-postconditions-under-trimming-and-aot.md) (fourteenth
+  Amendment).
+- **The 8.0 advisory fallback stays.** The `net8.0` smoke publishes with the frozen 8.0 Native AOT
+  pack, so it keeps the exposure to the 8.0 advisories, and the fallback procedure of the
+  2026-11-09 Amendment stays in force (one `NuGetAuditSuppress` item per advisory, in the smoke
+  project only; none exists as of 2026-12-07). The removal condition for such an item changes from
+  "when the move to SDK 10 and the `net10.0` smoke lands, or when a patched 8.0 pack exists" to:
+  the `net8.0` target is dropped, or a patched 8.0 pack exists.
+- **The restore audits with `NuGetAuditMode=all`.** Measured: with a `net10.0` target,
+  `NuGetAuditMode` is `all`. Procedure when an advisory fails the restore: update a test-only
+  dependency first; if no fixed version exists, add a `NuGetAuditSuppress` item with a comment
+  that names the advisory and an issue.
+- **`CheckEolTargetFramework=false`** is set in `Directory.Build.props` for `net8.0` only
+  (`Condition="'$(TargetFramework)' == 'net8.0'"`; maintainer, 2026-12-07), with a comment that
+  cites #82. Measured in the `Microsoft.NET.EolTargetFrameworks.targets` of SDK
+  10.0.403: the property gates only NETSDK1138 (`_CheckForEolTargetFrameworks`); its default
+  applies only to projects that are not libraries when the SDK evaluates it, so to the smoke
+  project and not to `src`; `uContract.Tests` becomes an Exe only later, through
+  `Microsoft.NET.Test.Sdk`, so the property stays empty there and the SDK does not run the check. The
+  `TreatWarningsAsErrors` property does not escalate NETSDK1138, but the `-warnaserror` of the
+  smoke publish does. The EOL list of SDK 10.0.403 does not yet include `net8.0`. The
+  check stays on for `net10.0`: NETSDK1138 still fires for `net10.0` once an SDK lists it as
+  end-of-life (.NET 10 support ends 2028-11), and the `-warnaserror` smoke publish then fails
+  loudly. Measured with a temporary item that listed 8.0 and 10.0 as end-of-life: NETSDK1138 for
+  `net10.0` only, not for `net8.0`.
+- **`tests/.editorconfig`** sets `dotnet_style_prefer_auto_properties = true:silent`. Reason: SDK
+  10 enforces IDE0032 in the build, and the reflection-test fixtures use hand-written fields on
+  purpose (field names, shadowing, `readonly` and private backing fields are the test input).
+  `src` keeps the rule. This is the maintainer's decision during the work.
+- **Not done here.** Testing on the newest runtime major (.NET 11) is a non-goal of this PR; it
+  is a follow-up. The "Test on the .NET 10 runtime" CI step is removed
+  ([ADR-0022](0022-faithful-old-copies-and-robust-comparison.md), fifteenth Amendment).
+
 ---
 
 ## References
@@ -350,3 +412,4 @@ from "先 C，再遷移到 .NET 10 (Recommended)", "只做 C" and "加上 D（�
 | 2026-10-07 | Amended     | `Old<T>()` no longer deep-copies through JSON (ADR-0022): the JSON copy statement and its `InvalidOperationException` no longer apply. Decision unchanged. See Implementation Notes > third Amendment. |
 | 2026-11-08 | Amended     | SDK pin moved from 8.0.200 to 8.0.427 (issue #80; advisory GHSA-p3jp-9v83-76w9); .NET 8 end of support tracked in #82. Decision unchanged. See Implementation Notes > fourth Amendment. |
 | 2026-11-09 | Amended     | After .NET 8 end of support (issue #82): `NuGetAuditSuppress` fallback measured on SDK 8.0.427 with the implicit ILCompiler reference (`WarningsNotAsErrors` not used); chosen, not yet done, move to SDK 10 with a `net8.0`/`net10.0` library, after #84, #85, the IDE severities, the stand-in clashes and the CI runtime; #82, #84 and #85 gate 3.0.0. Decision unchanged. See Implementation Notes > fifth Amendment. |
+| 2026-12-07 | Amended     | The move to SDK 10 is done (issue #82, PR #96): `global.json` 10.0.403 `latestPatch`; `net8.0` and `net10.0` library; the Native AOT smoke runs on both targets; the 8.0 advisory fallback stays, removed when the `net8.0` target is dropped or a patched 8.0 pack exists; `NuGetAuditMode=all`; `CheckEolTargetFramework=false`; `tests/.editorconfig` IDE0032 setting. Decision unchanged. See Implementation Notes > sixth Amendment. |

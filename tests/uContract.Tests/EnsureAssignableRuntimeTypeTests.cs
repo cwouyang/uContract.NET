@@ -875,17 +875,13 @@ public class EnsureAssignableRuntimeTypeTests
         protected virtual void OnTouch() { }
     }
 
-    private sealed class Draft : Document
+    private sealed class Draft(bool retitleOnTouch) : Document
     {
-        private readonly bool _retitleOnTouch;
+        private readonly bool _retitleOnTouch = retitleOnTouch;
 #pragma warning disable CS0414 // Assigned but never read: the field exists to be compared.
         private string _title = "draft";
-#pragma warning restore CS0414
 
-        public Draft(bool retitleOnTouch)
-        {
-            _retitleOnTouch = retitleOnTouch;
-        }
+#pragma warning restore CS0414
 
         protected override void OnTouch()
         {

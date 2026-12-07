@@ -90,10 +90,7 @@ public class RequireTests
     {
         const int x = 10;
 
-        await Task.Run(() =>
-        {
-            Contract.Require("x must be positive", () => x > 0);
-        });
+        await Task.Run(() => Contract.Require("x must be positive", () => x > 0));
 
         Assert.True(true);
     }
@@ -104,12 +101,8 @@ public class RequireTests
         const int x = -1;
 
         await Assert.ThrowsAsync<PreconditionViolationException>(async () =>
-        {
-            await Task.Run(() =>
-            {
-                Contract.Require("x must be positive", () => x > 0);
-            });
-        });
+            await Task.Run(() => Contract.Require("x must be positive", () => x > 0))
+        );
     }
 
     [Fact]
@@ -220,10 +213,7 @@ public class RequireNotNullTests
     {
         const string value = "not null";
 
-        await Task.Run(() =>
-        {
-            Contract.RequireNotNull("Value", value);
-        });
+        await Task.Run(() => Contract.RequireNotNull("Value", value));
 
         Assert.True(true);
     }
@@ -234,12 +224,8 @@ public class RequireNotNullTests
         string? value = null;
 
         await Assert.ThrowsAsync<PreconditionViolationException>(async () =>
-        {
-            await Task.Run(() =>
-            {
-                Contract.RequireNotNull("Value", value);
-            });
-        });
+            await Task.Run(() => Contract.RequireNotNull("Value", value))
+        );
     }
 
     [Fact]
@@ -343,10 +329,7 @@ public class RequireNotEmptyTests
     {
         const string value = "not empty";
 
-        await Task.Run(() =>
-        {
-            Contract.RequireNotEmpty("Value", value);
-        });
+        await Task.Run(() => Contract.RequireNotEmpty("Value", value));
 
         Assert.True(true);
     }

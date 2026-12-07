@@ -165,12 +165,12 @@ public class EnsureAssignableNameCollisionTests
 
         TypeMetadata metadata = MemberComparison.CreateMetadata(typeof(LabelOverride), listing);
 
-        Assert.Equal(["Label"], metadata.Members.Select(member => member.Name).ToArray());
+        Assert.Equal(["Label"], [.. metadata.Members.Select(member => member.Name)]);
     }
 
     private static string[] MemberNames<T>()
     {
-        return MemberComparison.GetOrCacheMetadata(typeof(T)).Members.Select(member => member.Name).ToArray();
+        return [.. MemberComparison.GetOrCacheMetadata(typeof(T)).Members.Select(member => member.Name)];
     }
 
     private class BaseEntity
@@ -200,7 +200,7 @@ public class EnsureAssignableNameCollisionTests
     private sealed class StateDerived : StateBase
     {
 #pragma warning disable CS0169, CS0649 // Never assigned or read: the field exists to collide with the base field.
-        private int _state;
+        private readonly int _state;
 #pragma warning restore CS0169, CS0649
 
         public int BaseCount { get; set; }

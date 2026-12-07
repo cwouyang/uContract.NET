@@ -421,7 +421,8 @@ public class EnsureAssignableBaseClassFieldTests
         Assert.Empty(names.Intersect(privateFieldsOfDeflateStream, StringComparer.Ordinal));
     }
 
-    // No class signed with 31bf3856ad364e35 is reachable from this net8.0 test project: the token ships in
+    // No class signed with 31bf3856ad364e35 is reachable from this test project, on net8.0 or net10.0: in
+    // Microsoft.NETCore.App the token signs only facades (measured on 8.0.33 and 10.0.14), and it ships in
     // Microsoft.WindowsDesktop.App (for example WindowsBase), so the token decision itself is pinned, for
     // both tokens added to the framework stop.
     [Theory]
@@ -444,16 +445,18 @@ public class EnsureAssignableBaseClassFieldTests
 
     private static string[] MemberNames<T>()
     {
-        return MemberComparison.GetOrCacheMetadata(typeof(T)).Members.Select(member => member.Name).ToArray();
+        return [.. MemberComparison.GetOrCacheMetadata(typeof(T)).Members.Select(member => member.Name)];
     }
 
     // The private instance fields a framework class declares, read from the framework itself.
     private static string[] PrivateInstanceFieldNames(Type type)
     {
-        return type.GetFields(BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-            .Where(field => field.IsPrivate)
-            .Select(field => field.Name)
-            .ToArray();
+        return
+        [
+            .. type.GetFields(BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+                .Where(field => field.IsPrivate)
+                .Select(field => field.Name),
+        ];
     }
 
     private class Base
@@ -744,7 +747,7 @@ public class EnsureAssignableBaseClassFieldWithoutDynamicCodeTests
     private class StateBase
     {
 #pragma warning disable CS0414 // Assigned but never read: the field exists to be compared.
-        private int _state = 1;
+        private readonly int _state = 1;
 #pragma warning restore CS0414
     }
 

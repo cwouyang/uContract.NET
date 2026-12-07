@@ -182,7 +182,7 @@ public class OldDeepCopyTests
             coins => new ParallelNode<decimal>(coins),
             coins => new ParallelNode<char>(coins),
         ];
-        ParallelNode[] originals = factories.Select((factory, index) => factory(Seed + index)).ToArray();
+        ParallelNode[] originals = [.. factories.Select((factory, index) => factory(Seed + index))];
         ParallelNode[] copies = new ParallelNode[originals.Length];
 
         Parallel.For(0, originals.Length, index => copies[index] = Contract.Old(() => originals[index]));
@@ -313,11 +313,11 @@ public class OldDeepCopyTests
     {
         (Address Home, int Rooms) original = (new Address("Main Street"), 3);
 
-        (Address Home, int Rooms) copy = Contract.Old(() => original);
+        (Address Home, int Rooms) = Contract.Old(() => original);
 
-        Assert.Equal(original.Rooms, copy.Rooms);
-        Assert.Equal(original.Home.Street, copy.Home.Street);
-        Assert.NotSame(original.Home, copy.Home);
+        Assert.Equal(original.Rooms, Rooms);
+        Assert.Equal(original.Home.Street, Home.Street);
+        Assert.NotSame(original.Home, Home);
     }
 
     [Fact]
@@ -630,7 +630,7 @@ public class OldDeepCopyTests
     [Fact]
     public void Old_WhenArrayMemberHoldsDerivedElementArray_CopiesItAsTheRuntimeArrayType()
     {
-        Holder<Animal[]> original = new(new Puppy[] { new() });
+        Holder<Animal[]> original = new((Puppy[])[new()]);
 
         Holder<Animal[]> copy = Contract.Old(() => original);
 

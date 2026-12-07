@@ -36,13 +36,8 @@ internal sealed class TypeCache<TValue>
     internal TValue GetOrAdd<TArg>(Type type, Func<Type, TArg, TValue> create, TArg argument)
     {
         // A hit proves the type is not collectible, so IsCollectible, a native call, is read only on a miss.
-        if (_nonCollectibleTypes.TryGetValue(type, out TValue? value))
-        {
-            return value;
-        }
-
-        return type.IsCollectible
-            ? GetOrAddCollectible(type, create, argument)
+        return _nonCollectibleTypes.TryGetValue(type, out TValue? value) ? value
+            : type.IsCollectible ? GetOrAddCollectible(type, create, argument)
             : _nonCollectibleTypes.GetOrAdd(type, create, argument);
     }
 

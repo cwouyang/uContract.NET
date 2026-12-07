@@ -8,6 +8,7 @@
 - **Deciders**: Project maintainers
 - **Status Date**: 2025-10-18
 - **Amended**: 2026-10-07 — System.Text.Json is no longer required for `Old<T>()`, which now copies by reflection ([ADR-0022](0022-faithful-old-copies-and-robust-comparison.md)); see the Amendment under Implementation Notes
+- **Amended**: 2026-12-07 — from 3.0.0 the library multi-targets `net8.0` and `net10.0`, so "No multi-targeting for the initial release (v1.0.0)" no longer holds from 3.0.0 onward ([issue #82](https://github.com/cwouyang/uContract.NET/issues/82), [ADR-0020](0020-contracts-enabled-by-default.md)); see the second Amendment under Implementation Notes
 
 ---
 
@@ -152,6 +153,30 @@ The decision (target .NET 8) is unchanged.
 `Old<T>()`" and must be supported for deep copy no longer hold. The library no longer uses
 System.Text.Json. The copy uses `[UnsafeAccessor]`, which .NET 8 provides.
 
+
+### Amendment (2026-12-07): `net8.0` and `net10.0` from 3.0.0 ([#82](https://github.com/cwouyang/uContract.NET/issues/82))
+
+The decision (.NET 8 is the minimum supported framework, `net8.0` stays a target) is unchanged.
+From 3.0.0 the library multi-targets `net8.0` and `net10.0` ([PR #96](https://github.com/cwouyang/uContract.NET/pull/96)). The
+direction was decided on 2026-11-09 (fifth Amendment of
+[ADR-0020](0020-contracts-enabled-by-default.md)); its implementation was approved on
+2026-12-07.
+
+- Reason: the end of support of .NET 8 (see the 2026-11-09 Amendment of ADR-0020 for the dates)
+  and that decision of 2026-11-09. A consumer on .NET 8 or .NET 9 gets the `net8.0` assembly; a
+  consumer on .NET 10 gets the `net10.0` assembly.
+- Superseded, from 3.0.0 onward: the sentence "**No multi-targeting** for the initial release
+  (v1.0.0)" under Decision > Details, and the statements that rest on a single target
+  framework: "Simplified maintenance: Single target framework reduces testing matrix" and the
+  `.csproj` note `<TargetFramework>net8.0</TargetFramework>` under Implementation Notes. The
+  tests and the Native AOT smoke now run on both targets
+  ([ADR-0021](0021-postconditions-under-trimming-and-aot.md), fourteenth Amendment); the build
+  uses SDK 10 ([ADR-0020](0020-contracts-enabled-by-default.md), sixth Amendment).
+- The sentence "Future versions may add .NET 9+ support as new LTS versions are released" is
+  carried out for .NET 10 (LTS). `net9.0` is not targeted.
+- Alternative 3 above (net6.0;net8.0) was rejected for its own reasons and stays rejected; this
+  amendment does not reopen it.
+
 ---
 
 ## References
@@ -168,3 +193,4 @@ System.Text.Json. The copy uses `[UnsafeAccessor]`, which .NET 8 provides.
 |------------|-------------|--------------------------------|
 | 2025-10-18 | Accepted    | Decision finalized             |
 | 2026-10-07 | Amended     | System.Text.Json no longer required for `Old<T>()` (ADR-0022). Decision unchanged. See Implementation Notes > Amendment. |
+| 2026-12-07 | Amended     | From 3.0.0 the library multi-targets `net8.0` and `net10.0` (#82, PR #96); "No multi-targeting for the initial release (v1.0.0)" no longer holds from 3.0.0 onward; `net9.0` is not targeted. Decision unchanged. See Implementation Notes > second Amendment. |

@@ -3320,9 +3320,10 @@ public class EnsureAssignableInlineArrayTests
     {
         private List<int>? _element;
 
-        public IEnumerator<List<int>?> GetEnumerator() => new List<List<int>?> { this[0], this[1] }.GetEnumerator();
+        public readonly IEnumerator<List<int>?> GetEnumerator() =>
+            new List<List<int>?> { this[0], this[1] }.GetEnumerator();
 
-        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+        readonly System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     private struct ListHolder

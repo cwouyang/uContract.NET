@@ -183,7 +183,7 @@ public class EnsureAssignableRobustnessTests
     public void EnsureAssignable_WhenActualImmutableArrayIsDefaultAndExpectedIsInitialised_ReportsTheMember()
     {
         Shelf actual = new() { Items = default };
-        Shelf expected = new() { Items = ImmutableArray.Create(new Elem(1)) };
+        Shelf expected = new() { Items = [new Elem(1)] };
 
         PostconditionViolationException exception = Assert.Throws<PostconditionViolationException>(() =>
             Contract.EnsureAssignable(actual, expected)
@@ -198,7 +198,7 @@ public class EnsureAssignableRobustnessTests
     [Fact]
     public void EnsureAssignable_WhenActualImmutableArrayIsInitialisedAndExpectedIsDefault_ReportsTheMember()
     {
-        Shelf actual = new() { Items = ImmutableArray.Create(new Elem(1)) };
+        Shelf actual = new() { Items = [new Elem(1)] };
         Shelf expected = new() { Items = default };
 
         PostconditionViolationException exception = Assert.Throws<PostconditionViolationException>(() =>
@@ -814,7 +814,7 @@ public class EnsureAssignableRobustnessTests
     public void EnsureAssignable_WhenLazyMemberHoldsDistinctInstances_ReportsTheMemberWithoutRunningTheFactory()
     {
         int factoryRuns = 0;
-        Func<int> factory = () => ++factoryRuns;
+        int factory() => ++factoryRuns;
         Deferred actual = new() { Value = new Lazy<int>(factory) };
         Deferred expected = new() { Value = new Lazy<int>(factory) };
 
@@ -1721,9 +1721,10 @@ public class EnsureAssignableRobustnessTests
     {
         private List<int> _element;
 
-        public IEnumerator<List<int>> GetEnumerator() => new List<List<int>> { this[0], this[1] }.GetEnumerator();
+        public readonly IEnumerator<List<int>> GetEnumerator() =>
+            new List<List<int>> { this[0], this[1] }.GetEnumerator();
 
-        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+        readonly System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     private sealed class Sequenced
@@ -2007,7 +2008,7 @@ public class EnsureAssignableRobustnessTests
         // Every node of a doubly linked ring, in ring order.
         public static List<RingNode> Ring(int length)
         {
-            List<RingNode> nodes = Enumerable.Range(0, length).Select(_ => new RingNode()).ToList();
+            List<RingNode> nodes = [.. Enumerable.Range(0, length).Select(_ => new RingNode())];
             for (int i = 0; i < length; i++)
             {
                 nodes[i].Next = nodes[(i + 1) % length];
@@ -2029,7 +2030,7 @@ public class EnsureAssignableRobustnessTests
 
         public static Inventory WithEqualElements(int count)
         {
-            return new Inventory { Items = Enumerable.Range(0, count).Select(i => new Elem(i)).ToList() };
+            return new Inventory { Items = [.. Enumerable.Range(0, count).Select(i => new Elem(i))] };
         }
     }
 

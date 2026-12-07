@@ -33,8 +33,10 @@ updates:
           - "patch"
     ignore:
       # PublicApiAnalyzers 4.x+ ships analyzers compiled against Roslyn 4.12, which the
-      # SDK pinned in global.json (8.0.4xx band -> Roslyn 4.11) refuses to load (CS9057).
-      # Lift this once the repo moves to an SDK with Roslyn 4.12 or newer. See PR #11.
+      # old SDK pin (8.0.4xx band -> Roslyn 4.11) refused to load (CS9057). See PR #11.
+      # global.json now pins SDK 10.0.403, so that condition is met. The ignore stays
+      # until the maintainer lifts it, after a 4.x update has been tested under SDK 10
+      # (tracked as a follow-up).
       - dependency-name: "Microsoft.CodeAnalysis.PublicApiAnalyzers"
         update-types:
           - "version-update:semver-major"

@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using uContract.Exceptions;
 
 namespace uContract.AotSmoke;
@@ -350,7 +351,7 @@ internal sealed class TaggedDerived : TaggedBase;
 
 internal sealed class FrozenHolder
 {
-    public FrozenSet<string> Codes = FrozenSet<string>.Empty;
+    public FrozenSet<string> Codes = Enumerable.Empty<string>().ToFrozenSet();
 }
 
 internal sealed class FrozenDictionaryHolder
@@ -361,7 +362,7 @@ internal sealed class FrozenDictionaryHolder
 // The elements are of a hidden type: under Native AOT they cannot be compared member by member.
 internal sealed class FrozenLeavesHolder
 {
-    public FrozenSet<HiddenLeaf> Leaves = FrozenSet<HiddenLeaf>.Empty;
+    public FrozenSet<HiddenLeaf> Leaves = Enumerable.Empty<HiddenLeaf>().ToFrozenSet();
 }
 
 // The values are of a hidden type: under Native AOT they cannot be compared member by member.
@@ -735,7 +736,7 @@ internal sealed class EmptySpanSource
         "CA1822:Mark members as static",
         Justification = "An instance property is what EnsureAssignable lists."
     )]
-    public ReadOnlySpan<byte> Bytes => ReadOnlySpan<byte>.Empty;
+    public ReadOnlySpan<byte> Bytes => [];
 }
 
 // Passed as T. Holds an Encoding, whose Preamble is a ReadOnlySpan<byte>.
@@ -765,7 +766,7 @@ internal sealed class SpanStateHolder
 }
 
 // A ref struct of this program: a byref-like type that is neither Span<T> nor ReadOnlySpan<T>.
-internal ref struct WindowView
+internal readonly ref struct WindowView
 {
     public int Start { get; init; }
 }
@@ -966,6 +967,12 @@ internal sealed record Expect(
     string? ExpectedValue = null
 )
 {
+    // The message of the NotSupportedException that the .NET 10 runtime throws for the built-in Equals of an inline array.
+    // It sits here, not in Program, because a new member of Program renumbers the compiler-generated iterator names
+    // (d__N) that other output lines print.
+    public const string InlineArrayEqualsText =
+        "Calling built-in Equals() or GetHashCode() on type marked as InlineArray is invalid";
+
     public static Expect Ok { get; } = new(null, [], false);
 
     public static Expect DefaultValue { get; } = new(null, [], true);
@@ -977,7 +984,30 @@ internal sealed record Expect(
         where TException : Exception => new(typeof(TException), substrings, false);
 }
 
-internal sealed record Check(int Id, string Name, Func<object?> Run, Expect Enabled, Expect Disabled);
+// A known failure of the postconditions-enabled expectation: the tracked issue, the target frameworks it applies to,
+// and the exact exception type and message substring that identify it.
+internal sealed record KnownIssue(string Issue, string[] Frameworks, Type ExceptionType, string Substring)
+{
+    // The target framework this binary was built for; a KnownIssue applies only to the frameworks it names.
+#if NET10_0
+    private const string BuiltFor = "net10.0";
+#elif NET8_0
+    private const string BuiltFor = "net8.0";
+#else
+#error Name the target framework of this build for KnownIssue.
+#endif
+
+    public bool AppliesToThisBuild => Frameworks.Contains(BuiltFor, StringComparer.Ordinal);
+}
+
+internal sealed record Check(
+    int Id,
+    string Name,
+    Func<object?> Run,
+    Expect Enabled,
+    Expect Disabled,
+    KnownIssue? Known = null
+);
 
 public static class Program
 {
@@ -1001,37 +1031,59 @@ public static class Program
 
     public static int Main(string[] args)
     {
+        Console.WriteLine(RuntimeInformation.FrameworkDescription);
+
         // --assert refuses to fall back to report mode, so a publish that stopped being Native AOT fails the run.
         bool assert = args.Contains("--assert", StringComparer.Ordinal);
         if (assert && RuntimeFeature.IsDynamicCodeSupported)
         {
             Console.WriteLine("FAIL 0 Assert mode expected=Native AOT got=dynamic code supported");
+            Console.WriteLine("SUMMARY PASS=0 XFAIL=0 FAIL=1");
             return 1;
         }
 
         bool report =
             !assert && (RuntimeFeature.IsDynamicCodeSupported || args.Contains("--report", StringComparer.Ordinal));
         bool postconditionsEnabled = new ContractConfiguration().PostconditionsEnabled;
+        int passed = 0;
+        int expectedFailures = 0;
         int failures = 0;
+        int informational = 0;
 
         foreach (Check check in BuildChecks())
         {
             Expect expect = postconditionsEnabled ? check.Enabled : check.Disabled;
-            (string status, string expected, string got, string message) = Evaluate(check, expect, report);
+            KnownIssue? known = postconditionsEnabled && check.Known?.AppliesToThisBuild == true ? check.Known : null;
+            (string status, string expected, string got, string message) = Evaluate(check, expect, report, known);
             Console.WriteLine($"{status} {check.Id} {check.Name} expected={expected} got={got} {message}");
-            if (string.Equals(status, "FAIL", StringComparison.Ordinal))
+            switch (status)
             {
-                failures++;
+                case "PASS":
+                    passed++;
+                    break;
+                case "XFAIL":
+                    expectedFailures++;
+                    break;
+                case "INFO":
+                    informational++;
+                    break;
+                default:
+                    failures++;
+                    break;
             }
         }
 
+        Console.WriteLine(
+            $"SUMMARY PASS={passed} XFAIL={expectedFailures} FAIL={failures}" + (report ? $" INFO={informational}" : "")
+        );
         return failures == 0 ? 0 : 1;
     }
 
     private static (string Status, string Expected, string Got, string Message) Evaluate(
         Check check,
         Expect expect,
-        bool report
+        bool report,
+        KnownIssue? known
     )
     {
         object? value = null;
@@ -1068,22 +1120,11 @@ public static class Program
                 expect.ExpectedValue is not null ? $"value {expect.ExpectedValue}"
                 : expect.ExpectDefault ? "default value"
                 : "no exception";
-            if (thrown is not null)
-            {
-                got = thrown.GetType().Name;
-            }
-            else if (expect.ExpectedValue is not null)
-            {
-                got = $"value {rendered}";
-            }
-            else if (expect.ExpectDefault)
-            {
-                got = isDefault ? "default value" : $"value {value}";
-            }
-            else
-            {
-                got = "no exception";
-            }
+            got =
+                thrown is not null ? thrown.GetType().Name
+                : expect.ExpectedValue is not null ? $"value {rendered}"
+                : expect.ExpectDefault ? (isDefault ? "default value" : $"value {value}")
+                : "no exception";
 
             pass =
                 thrown is null
@@ -1094,11 +1135,23 @@ public static class Program
                 );
         }
 
+        bool matchesKnown =
+            known is not null
+            && thrown?.GetType() == known.ExceptionType
+            && thrown.Message.Contains(known.Substring, StringComparison.Ordinal);
         string status =
             report ? "INFO"
+            : matchesKnown ? "XFAIL"
+            : known is not null && pass ? "XPASS"
             : pass ? "PASS"
             : "FAIL";
-        return (status, expected, got, FirstLine(thrown?.Message));
+        string message = FirstLine(thrown?.Message);
+        if (known is not null && !string.Equals(status, "FAIL", StringComparison.Ordinal))
+        {
+            message += $" ({known.Issue})";
+        }
+
+        return (status, expected, got, message);
     }
 
     private static string FirstLine(string? message)
@@ -2035,9 +2088,9 @@ public static class Program
             "EnsureAssignable<HiddenLeaf[]> elements with hidden members",
             static () =>
                 NoResult(static () =>
-                    Contract.EnsureAssignable(
-                        new[] { new HiddenLeaf { Value = 1 } },
-                        new[] { new HiddenLeaf { Value = 1 } }
+                    Contract.EnsureAssignable<HiddenLeaf[]>(
+                        [new HiddenLeaf { Value = 1 }],
+                        [new HiddenLeaf { Value = 1 }]
                     )
                 ),
             Expect.Throws<InvalidOperationException>(
@@ -2132,7 +2185,13 @@ public static class Program
             "EnsureImmutableCollection class that implements IImmutableStack",
             static () => NoResult(static () => Contract.EnsureImmutableCollection(new PlateStack())),
             Expect.Ok,
-            Expect.Ok
+            Expect.Ok,
+            new KnownIssue(
+                "#85",
+                ["net10.0"],
+                typeof(PostconditionViolationException),
+                "resultingCollection is an immutable collection"
+            )
         );
 
         // ---- EnsureImmutableCollection accepts a read-only wrapper. ----
@@ -2148,15 +2207,20 @@ public static class Program
 
         // ---- EnsureImmutableCollection accepts a type by the full name of its generic type definition. ----
 
-        // A class of this program with the full name System.Collections.ObjectModel.ReadOnlySet`1 (see
-        // ReadOnlySetStandIn.cs). The library has no reference to a type of that name, so the check shows that
-        // the method accepts a type by the full name of its generic type definition. The other checks of this
-        // method that expect no exception with postconditions on pass a type that is, derives from or implements
-        // a type that the library refers to.
+        // The subject has the full name System.Collections.ObjectModel.ReadOnlySet`1: on net8.0 a class of this
+        // program (see ReadOnlySetStandIn.cs), on net10.0 the framework type. In both cases the library refers to
+        // it only by its full name, so the check shows that the method accepts a type by the full name of its
+        // generic type definition. The other checks of this method that expect no exception with postconditions on
+        // pass a type that is, derives from or implements a type that the library refers to.
         yield return new Check(
             91,
             "EnsureImmutableCollection class with the full name of ReadOnlySet",
+#if NET9_0_OR_GREATER
+            static () =>
+                NoResult(static () => Contract.EnsureImmutableCollection(new ReadOnlySet<int>(new HashSet<int>()))),
+#else
             static () => NoResult(static () => Contract.EnsureImmutableCollection(new ReadOnlySet<int>())),
+#endif
             Expect.Ok,
             Expect.Ok
         );
@@ -2955,18 +3019,22 @@ public static class Program
         );
 
         // Mutation: none. Visibility: DynamicDependency(All) on KeptBadgeBuffer and KeptBadge. The .NET 8 runtime
-        // reads struct elements only with dynamic code.
-        yield return new Check(
-            165,
-            "Preserved inline array of struct elements",
-            KeptBadgeBufferUnchanged,
+        // reads struct elements only with dynamic code. On net8.0 the call throws (README, inline arrays, case (2):
+        // on the .NET 8 runtime without dynamic code an inline array of struct elements cannot be read); on net10.0
+        // the runtime reads them and the call passes.
+        yield return new Check(165, "Preserved inline array of struct elements", KeptBadgeBufferUnchanged,
+#if NET10_0
+            Expect.Ok,
+#elif NET8_0
             Expect.Throws<InvalidOperationException>(
                 "cannot compare uContract.AotSmoke.KeptBadgeBuffer",
                 "dynamic code",
                 "DBC_POST=off"
             ),
-            Expect.Ok
-        );
+#else
+#error Name the target framework of this build for check 165.
+#endif
+            Expect.Ok);
 
         // Mutation: Add on the list in element 2 of the original. Visibility: DynamicDependency(All,
         // typeof(KeptListBuffer)); Old copies every element.
@@ -3008,7 +3076,15 @@ public static class Program
             169,
             "Unpreserved struct without Equals holding a preserved inline array, later element changed",
             UnseenStructHoldingKeptListBufferLaterElementChanged,
+#if NET10_0
+            // ADR-0021, "Known limitation: a struct or a record class that nothing preserves": on the .NET 10 runtime
+            // the built-in Equals throws NotSupportedException.
+            Expect.Throws<NotSupportedException>(Expect.InlineArrayEqualsText),
+#elif NET8_0
             Expect.Ok,
+#else
+#error Name the target framework of this build for check 169.
+#endif
             Expect.Ok
         );
 
@@ -3054,14 +3130,22 @@ public static class Program
             Expect.Ok
         );
 
-        // Control for check 169: the same fixture with element 0 different and element 2 equal is reported, so the
-        // built-in Equals that decides there sees element 0. Mutation: element 0 holds different lists.
-        // Visibility: as check 169.
+        // On net8.0, control for check 169: the same fixture with element 0 different and element 2 equal is
+        // reported, so the built-in Equals that decides there sees element 0. Mutation: element 0 holds different
+        // lists. Visibility: as check 169.
         yield return new Check(
             174,
             "Unpreserved struct without Equals holding a preserved inline array, element 0 changed",
             UnseenStructHoldingKeptListBufferFirstElementChanged,
+#if NET10_0
+            // ADR-0021, "Known limitation: a struct or a record class that nothing preserves": on the .NET 10 runtime
+            // the built-in Equals throws NotSupportedException, so this check no longer controls check 169.
+            Expect.Throws<NotSupportedException>(Expect.InlineArrayEqualsText),
+#elif NET8_0
             Expect.Throws<PostconditionViolationException>("Inner"),
+#else
+#error Name the target framework of this build for check 174.
+#endif
             Expect.Ok
         );
 
@@ -3089,21 +3173,37 @@ public static class Program
             176,
             "Unpreserved record class holding a preserved inline array, later element changed",
             UnseenRecordHoldingKeptListBufferLaterElementChanged,
+#if NET10_0
+            // ADR-0021, "Known limitation: a struct or a record class that nothing preserves": on the .NET 10 runtime
+            // the built-in Equals throws NotSupportedException.
+            Expect.Throws<NotSupportedException>(Expect.InlineArrayEqualsText),
+#elif NET8_0
             Expect.Ok,
+#else
+#error Name the target framework of this build for check 176.
+#endif
             Expect.Ok
         );
 
-        // Control for check 176: with element 0 different, the record's Equals says "unequal", and its members cannot
-        // be listed, so the call cannot compare it; this shows that the record's Equals decides there. Mutation:
-        // element 0 holds different lists. Visibility: as check 176.
+        // On net8.0, control for check 176: with element 0 different, the record's Equals says "unequal", and its
+        // members cannot be listed, so the call cannot compare it; this shows that the record's Equals decides there.
+        // Mutation: element 0 holds different lists. Visibility: as check 176.
         yield return new Check(
             177,
             "Unpreserved record class holding a preserved inline array, element 0 changed",
             UnseenRecordHoldingKeptListBufferFirstElementChanged,
+#if NET10_0
+            // ADR-0021, "Known limitation: a struct or a record class that nothing preserves": on the .NET 10 runtime
+            // the built-in Equals throws NotSupportedException, so this check no longer controls check 176.
+            Expect.Throws<NotSupportedException>(Expect.InlineArrayEqualsText),
+#elif NET8_0
             Expect.Throws<InvalidOperationException>(
                 "EnsureAssignable cannot compare uContract.AotSmoke.UnseenListBufferRecord",
                 "UnseenRecordHolder.Inner"
             ),
+#else
+#error Name the target framework of this build for check 177.
+#endif
             Expect.Ok
         );
     }
@@ -3985,19 +4085,18 @@ public static class Program
         }
         catch (PostconditionViolationException ex)
         {
-            if (!ex.Description.StartsWith(Header, StringComparison.Ordinal))
-            {
-                return ex.Description;
-            }
-
-            return string.Join(
-                '|',
-                ex.Description[Header.Length..]
-                    .Split('\n')
-                    .Select(static entry =>
-                        entry.StartsWith(EntryPrefix, StringComparison.Ordinal) ? entry[EntryPrefix.Length..] : entry
-                    )
-            );
+            return !ex.Description.StartsWith(Header, StringComparison.Ordinal)
+                ? ex.Description
+                : string.Join(
+                    '|',
+                    ex.Description[Header.Length..]
+                        .Split('\n')
+                        .Select(static entry =>
+                            entry.StartsWith(EntryPrefix, StringComparison.Ordinal)
+                                ? entry[EntryPrefix.Length..]
+                                : entry
+                        )
+                );
         }
     }
 
@@ -4255,7 +4354,7 @@ public static class Program
         // Two instances, not Old: how Old copies a type whose fields are hidden is not what is measured here.
         SpanStateHolder original = new() { State = new PropertiesOnlySpanState(1, 2) };
         SpanStateHolder expected = new() { State = new PropertiesOnlySpanState(1, 2) };
-        original.State.Replace(9);
+        original.State.Replace([9]);
         string outcome = ByRefLikeOutcomeOf(() => Contract.EnsureAssignable(original, expected));
         return $"{ListingOf(original.State, "Bytes")}|{outcome}";
     }

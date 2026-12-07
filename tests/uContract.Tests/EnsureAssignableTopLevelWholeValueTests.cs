@@ -48,8 +48,8 @@ public class EnsureAssignableTopLevelWholeValueTests
     [Fact]
     public void EnsureAssignable_WhenTIsAListInterfaceAndTwoArraysOfOneLengthDiffer_ReportsTheArrayAsComparedAsAWhole()
     {
-        IList<int> actual = Numbers.ToArray();
-        IList<int> expected = NumbersWithAnotherLast.ToArray();
+        IList<int> actual = (int[])[.. Numbers];
+        IList<int> expected = (int[])[.. NumbersWithAnotherLast];
 
         PostconditionViolationException exception = Assert.Throws<PostconditionViolationException>(() =>
             Contract.EnsureAssignable(actual, expected)
@@ -61,8 +61,8 @@ public class EnsureAssignableTopLevelWholeValueTests
     [Fact]
     public void EnsureAssignable_WhenTIsAnEnumerableInterfaceAndTwoArraysOfOneLengthDiffer_ReportsTheArrayAsComparedAsAWhole()
     {
-        IEnumerable<int> actual = Numbers.ToArray();
-        IEnumerable<int> expected = NumbersWithAnotherLast.ToArray();
+        IEnumerable<int> actual = (int[])[.. Numbers];
+        IEnumerable<int> expected = (int[])[.. NumbersWithAnotherLast];
 
         PostconditionViolationException exception = Assert.Throws<PostconditionViolationException>(() =>
             Contract.EnsureAssignable(actual, expected)

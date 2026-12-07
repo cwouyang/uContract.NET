@@ -201,17 +201,9 @@ public class ContractConfiguration
         string defaultSource
     )
     {
-        if (specificValue.HasValue)
-        {
-            return specificName;
-        }
-
-        if (globalValue.HasValue)
-        {
-            return globalName;
-        }
-
-        return defaultSource;
+        return specificValue.HasValue ? specificName
+            : globalValue.HasValue ? globalName
+            : defaultSource;
     }
 
     /// <summary>
@@ -289,16 +281,13 @@ public class ContractConfiguration
     {
         string? value = Environment.GetEnvironmentVariable(variableName);
 
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return null;
-        }
-
-        return value.ToLowerInvariant() switch
-        {
-            "true" or "1" or "yes" or "on" => true,
-            "false" or "0" or "no" or "off" => false,
-            _ => null,
-        };
+        return string.IsNullOrWhiteSpace(value)
+            ? null
+            : value.ToLowerInvariant() switch
+            {
+                "true" or "1" or "yes" or "on" => true,
+                "false" or "0" or "no" or "off" => false,
+                _ => null,
+            };
     }
 }

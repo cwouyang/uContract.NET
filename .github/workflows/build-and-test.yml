@@ -26,16 +26,13 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          # Resolve the SDK from global.json so CI cannot drift from it.
-          # global.json (8.0.427 / latestPatch) accepts the 8.0.4xx band from 8.0.427, the
-          # first patched SDK (ILCompiler 8.0.33). A floating
-          # 'dotnet-version: 8.0.x' once resolved to a band global.json rejected, so builds
-          # silently relied on the runner image happening to preinstall a matching SDK.
+          # The SDK 10 comes from global.json, so CI cannot drift from it; setup-dotnet
+          # installs the newest SDK of the band global.json names.
           global-json-file: global.json
-          # Installed only so the net8.0 tests can also run on the .NET 10 runtime (#84);
-          # global.json still selects the SDK. 10.0.x floats on purpose: the tests run on the
-          # latest .NET 10 patch, as users' applications do.
-          dotnet-version: 10.0.x
+          # 8.0.x installs the 8.0 SDK and runtime, because setup-dotnet has no runtime-only
+          # input. The 8.0 runtime is what the net8.0 tests need; the net10.0 tests run on the
+          # newest installed .NET 10 runtime (in CI as of 2026-12-07: 10.0.15, already on the runner image).
+          dotnet-version: 8.0.x
 
       - name: Restore dotnet tools
         run: dotnet tool restore
@@ -53,17 +50,8 @@ jobs:
         run: dotnet test --no-build --verbosity normal
 
       - name: List installed .NET runtimes
+        if: always()
         run: dotnet --list-runtimes
-
-      # The net8.0 tests roll forward to the .NET 10 runtime; some tests are gated on the
-      # runtime version, so the .NET 10 group only runs here (#84).
-      - name: Test on the .NET 10 runtime
-        env:
-          DOTNET_ROLL_FORWARD: LatestMajor
-          # Fails TestRuntimeVersionTests unless the tests really run on .NET 10: without that
-          # runtime they would fall back to .NET 8 and skip the gated tests silently.
-          UCONTRACT_EXPECTED_RUNTIME_MAJOR: "10"
-        run: dotnet test --no-build --verbosity normal
 
       # The package ships the Release build; test that configuration too.
       - name: Build (Release)
@@ -73,16 +61,30 @@ jobs:
         run: dotnet test -c Release --no-build --verbosity normal
 
       # Old<T>() and EnsureAssignable<T>() behave differently under Native AOT; unit tests cannot see it.
-      - name: Publish Native AOT smoke test
+      - name: Publish Native AOT smoke test (net8.0)
         if: runner.os == 'Linux'
-        run: dotnet publish tests/uContract.AotSmoke/uContract.AotSmoke.csproj -c Release -r linux-x64 -warnaserror -o "${{ runner.temp }}/aot-smoke"
+        run: dotnet publish tests/uContract.AotSmoke/uContract.AotSmoke.csproj -c Release -f net8.0 -r linux-x64 -warnaserror -o "${{ runner.temp }}/aot-smoke-net8.0"
 
-      - name: Run Native AOT smoke test
+      - name: Run Native AOT smoke test (net8.0)
         if: runner.os == 'Linux'
-        run: "${{ runner.temp }}/aot-smoke/uContract.AotSmoke --assert"
+        run: "${{ runner.temp }}/aot-smoke-net8.0/uContract.AotSmoke --assert"
 
-      - name: Run Native AOT smoke test (DBC_POST=off)
+      - name: Run Native AOT smoke test (net8.0, DBC_POST=off)
         if: runner.os == 'Linux'
         env:
           DBC_POST: "off"
-        run: "${{ runner.temp }}/aot-smoke/uContract.AotSmoke --assert"
+        run: "${{ runner.temp }}/aot-smoke-net8.0/uContract.AotSmoke --assert"
+
+      - name: Publish Native AOT smoke test (net10.0)
+        if: runner.os == 'Linux'
+        run: dotnet publish tests/uContract.AotSmoke/uContract.AotSmoke.csproj -c Release -f net10.0 -r linux-x64 -warnaserror -o "${{ runner.temp }}/aot-smoke-net10.0"
+
+      - name: Run Native AOT smoke test (net10.0)
+        if: runner.os == 'Linux'
+        run: "${{ runner.temp }}/aot-smoke-net10.0/uContract.AotSmoke --assert"
+
+      - name: Run Native AOT smoke test (net10.0, DBC_POST=off)
+        if: runner.os == 'Linux'
+        env:
+          DBC_POST: "off"
+        run: "${{ runner.temp }}/aot-smoke-net10.0/uContract.AotSmoke --assert"

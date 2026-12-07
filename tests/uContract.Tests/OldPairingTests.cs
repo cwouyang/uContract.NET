@@ -13,16 +13,18 @@ public class OldPairingTests
 
     private static string[] EntriesOf(PostconditionViolationException exception)
     {
-        return exception
-            .Description.Split('\n')
-            .Where(line => line.StartsWith("  - ", StringComparison.Ordinal))
-            .Order(StringComparer.Ordinal)
-            .ToArray();
+        return
+        [
+            .. exception
+                .Description.Split('\n')
+                .Where(line => line.StartsWith("  - ", StringComparison.Ordinal))
+                .Order(StringComparer.Ordinal),
+        ];
     }
 
     private static string[] Entries(params string[] names)
     {
-        return names.Select(name => "  - " + name).Order(StringComparer.Ordinal).ToArray();
+        return [.. names.Select(name => "  - " + name).Order(StringComparer.Ordinal)];
     }
 
     private static string[] ViolationsOf(Action postcondition)
@@ -39,7 +41,7 @@ public class OldPairingTests
     {
         private string _email;
         private string _name;
-        private DateTime _createdAt;
+        private readonly DateTime _createdAt;
         private DateTime _lastModified;
         private int _loginCount;
 
@@ -289,7 +291,7 @@ public class OldPairingTests
     private sealed class Holder
     {
         private Animal _pet = new Dog { Name = "Rex", Tricks = 2 };
-        private IShape _shape = new Polygon { Sides = 4 };
+        private readonly IShape _shape = new Polygon { Sides = 4 };
         private object _payload = new Polygon { Sides = 3 };
 
         public void Retrain()
@@ -681,15 +683,7 @@ public class OldPairingTests
 
         public TreeNode? Parent
         {
-            get
-            {
-                if (++s_parentReads > FuseLimit)
-                {
-                    throw new FuseBlownException();
-                }
-
-                return _parent;
-            }
+            get { return ++s_parentReads > FuseLimit ? throw new FuseBlownException() : _parent; }
         }
 
         public static void ResetFuse()

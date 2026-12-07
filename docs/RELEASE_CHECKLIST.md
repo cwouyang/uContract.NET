@@ -24,7 +24,7 @@ Already done for this repository; kept for reference:
 
 ### 1. CI Green
 
-- [ ] `Build and Test` passes on master (both Ubuntu and Windows jobs; the Ubuntu job also publishes and runs the Native AOT smoke test)
+- [ ] `Build and Test` passes on master (both Ubuntu and Windows jobs; each tests `net8.0` on the 8.0 runtime and `net10.0` on the 10 runtime, and the Ubuntu job also publishes and runs the Native AOT smoke test for both targets)
 
 ### 2. Version, Changelog, and API Baseline
 
@@ -42,22 +42,26 @@ Already done for this repository; kept for reference:
 
 ### 3. Local Package Verification
 
+The build needs the SDK 10 that `global.json` names, and the `net8.0` tests need an 8.0 runtime.
+
 ```bash
 dotnet clean && dotnet test && dotnet test -c Release
 dotnet pack src/uContract/uContract.csproj -c Release -o ./artifacts
 ```
 
 - [ ] All tests pass
-- [ ] Package contains `lib/net8.0/uContract.dll` + `.xml`, `README.md`, `icon.png`,
-      `THIRD-PARTY-NOTICES.txt`; no test assemblies
-- [ ] `obj/Release/net8.0/uContract.sourcelink.json` exists (Source Link intact)
-- [ ] Smoke test: install the package into a fresh console project from a local feed, restoring
+- [ ] Package contains `lib/net8.0/uContract.dll` + `.xml`, `lib/net10.0/uContract.dll` + `.xml`,
+      `README.md`, `icon.png`, `THIRD-PARTY-NOTICES.txt`; no test assemblies
+- [ ] `obj/Release/net8.0/uContract.sourcelink.json` and `obj/Release/net10.0/uContract.sourcelink.json`
+      both exist (Source Link intact)
+- [ ] Smoke test: install the package into a fresh console project from a local feed, once for each
+      asset (`dotnet new console -f net8.0` and `dotnet new console -f net10.0`), restoring
       into a throwaway folder (`dotnet restore --packages <temp dir>`) so the local build does not
       stay in the global NuGet cache and mask the published package in step 6. With **no `DBC*`
-      variable set**, in a Debug and in a Release build of that project, a passing contract passes
+      variable set**, in a Debug and in a Release build of each project, a passing contract passes
       and `Contract.Require(() => false)` throws `PreconditionViolationException`; with `DBC=off`
       it does not throw. Confirm IntelliSense works
-- [ ] In the same project, `typeof(uContract.Contract).Assembly.GetName().Version` prints
+- [ ] In the same projects, `typeof(uContract.Contract).Assembly.GetName().Version` prints
       `{VERSION}.0` (confirms `<AssemblyVersion>` was updated with `<Version>`)
 
 ### 4. Pull Request, Merge, and Tag

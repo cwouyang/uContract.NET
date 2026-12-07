@@ -93,7 +93,7 @@ public class EnsureAssignableByRefLikePropertyTests
             "CA1822:Mark members as static",
             Justification = "An instance property is what EnsureAssignable lists."
         )]
-        public ReadOnlySpan<byte> View => ReadOnlySpan<byte>.Empty;
+        public ReadOnlySpan<byte> View => [];
     }
 
     public sealed class UnseenSpanDerived : SpanBase;
@@ -188,7 +188,7 @@ public class EnsureAssignableByRefLikePropertyTests
             "CA1822:Mark members as static",
             Justification = "An instance property is what EnsureAssignable lists."
         )]
-        public ReadOnlySpan<byte> Bytes => ReadOnlySpan<byte>.Empty;
+        public ReadOnlySpan<byte> Bytes => [];
     }
 
     public sealed class EmptySpanSourceHolder
@@ -204,7 +204,7 @@ public class EnsureAssignableByRefLikePropertyTests
             "CA1822:Mark members as static",
             Justification = "An instance property is what EnsureAssignable lists."
         )]
-        public ReadOnlySpan<byte> Bytes => ReadOnlySpan<byte>.Empty;
+        public ReadOnlySpan<byte> Bytes => [];
 
         public bool Equals(EqualSpanSource? other) => other is not null;
 
@@ -439,7 +439,7 @@ public class EnsureAssignableByRefLikePropertyTests
             get
             {
                 Reads++;
-                return ReadOnlySpan<byte>.Empty;
+                return [];
             }
         }
     }
@@ -615,7 +615,7 @@ public class EnsureAssignableByRefLikePropertyTests
         }
     }
 
-    public ref struct Window
+    public readonly ref struct Window
     {
         public int Start { get; init; }
     }
