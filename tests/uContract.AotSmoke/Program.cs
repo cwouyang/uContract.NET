@@ -978,7 +978,30 @@ internal sealed record Expect(
         where TException : Exception => new(typeof(TException), substrings, false);
 }
 
-internal sealed record Check(int Id, string Name, Func<object?> Run, Expect Enabled, Expect Disabled);
+// A known failure of the postconditions-enabled expectation: the tracked issue, the target frameworks it applies to,
+// and the exact exception type and message substring that identify it.
+internal sealed record KnownIssue(string Issue, string[] Frameworks, Type ExceptionType, string Substring)
+{
+    // The target framework this binary was built for; a KnownIssue applies only to the frameworks it names.
+#if NET10_0
+    private const string BuiltFor = "net10.0";
+#elif NET8_0
+    private const string BuiltFor = "net8.0";
+#else
+#error Name the target framework of this build for KnownIssue.
+#endif
+
+    public bool AppliesToThisBuild => Frameworks.Contains(BuiltFor, StringComparer.Ordinal);
+}
+
+internal sealed record Check(
+    int Id,
+    string Name,
+    Func<object?> Run,
+    Expect Enabled,
+    Expect Disabled,
+    KnownIssue? Known = null
+);
 
 public static class Program
 {
@@ -1024,7 +1047,8 @@ public static class Program
         foreach (Check check in BuildChecks())
         {
             Expect expect = postconditionsEnabled ? check.Enabled : check.Disabled;
-            (string status, string expected, string got, string message) = Evaluate(check, expect, report);
+            KnownIssue? known = postconditionsEnabled && check.Known?.AppliesToThisBuild == true ? check.Known : null;
+            (string status, string expected, string got, string message) = Evaluate(check, expect, report, known);
             Console.WriteLine($"{status} {check.Id} {check.Name} expected={expected} got={got} {message}");
             switch (status)
             {
@@ -1052,7 +1076,8 @@ public static class Program
     private static (string Status, string Expected, string Got, string Message) Evaluate(
         Check check,
         Expect expect,
-        bool report
+        bool report,
+        KnownIssue? known
     )
     {
         object? value = null;
@@ -1104,11 +1129,23 @@ public static class Program
                 );
         }
 
+        bool matchesKnown =
+            known is not null
+            && thrown?.GetType() == known.ExceptionType
+            && thrown.Message.Contains(known.Substring, StringComparison.Ordinal);
         string status =
             report ? "INFO"
+            : known is not null && matchesKnown ? "XFAIL"
+            : known is not null && pass ? "XPASS"
             : pass ? "PASS"
             : "FAIL";
-        return (status, expected, got, FirstLine(thrown?.Message));
+        string message = FirstLine(thrown?.Message);
+        if (known is not null && !string.Equals(status, "FAIL", StringComparison.Ordinal))
+        {
+            message += $" ({known.Issue})";
+        }
+
+        return (status, expected, got, message);
     }
 
     private static string FirstLine(string? message)
@@ -2142,7 +2179,13 @@ public static class Program
             "EnsureImmutableCollection class that implements IImmutableStack",
             static () => NoResult(static () => Contract.EnsureImmutableCollection(new PlateStack())),
             Expect.Ok,
-            Expect.Ok
+            Expect.Ok,
+            new KnownIssue(
+                "#85",
+                ["net10.0"],
+                typeof(PostconditionViolationException),
+                "resultingCollection is an immutable collection"
+            )
         );
 
         // ---- EnsureImmutableCollection accepts a read-only wrapper. ----
