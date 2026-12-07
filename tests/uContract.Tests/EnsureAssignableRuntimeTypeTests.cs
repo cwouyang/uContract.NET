@@ -835,8 +835,7 @@ public class EnsureAssignableRuntimeTypeTests
     {
         private readonly int _id = 1;
 
-        // virtual keeps _id a hand-written backing field: IDE0032 does not offer an auto-property for it.
-        public virtual int BaseId => _id;
+        public int BaseId => _id;
     }
 
     private sealed class Customer : Entity

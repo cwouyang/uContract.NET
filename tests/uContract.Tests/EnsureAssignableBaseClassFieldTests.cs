@@ -535,8 +535,7 @@ public class EnsureAssignableBaseClassFieldTests
 
     private sealed class HandWrittenEmail
     {
-        // volatile keeps this a hand-written backing field: IDE0032 does not offer an auto-property for it.
-        private volatile string _email = "original@example.com";
+        private string _email = "original@example.com";
 
         public string Email
         {

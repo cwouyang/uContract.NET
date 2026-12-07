@@ -41,6 +41,7 @@ public class OldPairingTests
     {
         private string _email;
         private string _name;
+        private readonly DateTime _createdAt;
         private DateTime _lastModified;
         private int _loginCount;
 
@@ -51,12 +52,12 @@ public class OldPairingTests
 
             _email = email;
             _name = name;
-            CreatedAt = DateTime.UtcNow;
+            _createdAt = DateTime.UtcNow;
             _lastModified = DateTime.UtcNow;
             _loginCount = 0;
         }
 
-        public DateTime CreatedAt { get; }
+        public DateTime CreatedAt => _createdAt;
 
         public void ChangeEmail(string newEmail)
         {
@@ -146,6 +147,7 @@ public class OldPairingTests
 #pragma warning disable CS0414 // Assigned but never read: the field exists to be compared.
         private string _label = "ledger";
 #pragma warning restore CS0414
+        private decimal _total = 12.5m;
 
         public void Bump(bool alsoRelabel)
         {
@@ -163,10 +165,10 @@ public class OldPairingTests
         {
             _count = 70;
             _label = "prepared";
-            Total = 99.5m;
+            _total = 99.5m;
         }
 
-        public decimal Total { get; private set; } = 12.5m;
+        public decimal Total => _total;
     }
 
     [Fact]
@@ -755,11 +757,13 @@ public class OldPairingTests
 
     private sealed class ScopedCounter
     {
-        public AsyncLocal<int> Scope { get; } = new();
+        private readonly AsyncLocal<int> _scope = new();
+
+        public AsyncLocal<int> Scope => _scope;
 
         public void Enter(int scope)
         {
-            Scope.Value = scope;
+            _scope.Value = scope;
         }
     }
 

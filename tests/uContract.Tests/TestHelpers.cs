@@ -61,7 +61,9 @@ public sealed class UnsupportedLengthGetter
 /// </summary>
 public sealed class HoldsLock
 {
-    public object LockHandle { get; } = new();
+    private readonly object _lock = new();
+
+    public object LockHandle => _lock;
 }
 
 /// <summary>

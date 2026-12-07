@@ -1,0 +1,7 @@
+# Not root = true: this file layers on the repository .editorconfig.
+
+# Test fixtures of this reflection-based library use hand-written fields on purpose: the field shape
+# (names, shadowing, readonly, private backing fields) is the test input. The auto-property preference is
+# therefore not enforced under tests/; src keeps it.
+[*.cs]
+dotnet_style_prefer_auto_properties = true:silent

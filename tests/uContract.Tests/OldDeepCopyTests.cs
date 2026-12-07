@@ -864,44 +864,53 @@ public class OldDeepCopyTests
 
     private class Ancestor
     {
-        public int AncestorSecret { get; private set; }
-        public int AncestorShadowed { get; private set; }
+        private int _secret;
+        private int _shadowed;
+
+        public int AncestorSecret => _secret;
+        public int AncestorShadowed => _shadowed;
 
         protected void SetAncestor(int secret, int shadowed)
         {
-            AncestorSecret = secret;
-            AncestorShadowed = shadowed;
+            _secret = secret;
+            _shadowed = shadowed;
         }
     }
 
     private sealed class Descendant : Ancestor
     {
+        private readonly int _readonlyValue;
+        private readonly int _privateValue;
+        private readonly int _shadowed;
+
         public Descendant() { }
 
         public Descendant(int seed)
         {
-            ReadonlyValue = seed + 1;
+            _readonlyValue = seed + 1;
             GetOnlyValue = seed + 2;
-            PrivateValue = seed + 3;
+            _privateValue = seed + 3;
             PrivateSetValue = seed + 4;
             SetAncestor(seed + 5, seed + 6);
-            DescendantShadowed = seed + 7;
+            _shadowed = seed + 7;
         }
 
-        public int ReadonlyValue { get; }
+        public int ReadonlyValue => _readonlyValue;
         public int GetOnlyValue { get; }
-        public int PrivateValue { get; }
+        public int PrivateValue => _privateValue;
         public int PrivateSetValue { get; private set; }
-        public int DescendantShadowed { get; }
+        public int DescendantShadowed => _shadowed;
     }
 
     private class Tally<TItem>
     {
-        public int Total { get; private set; }
+        private int _total;
+
+        public int Total => _total;
 
         protected void AddToTotal(int amount)
         {
-            Total += amount;
+            _total += amount;
         }
     }
 
@@ -916,36 +925,44 @@ public class OldDeepCopyTests
     private sealed class Wallet(int coins)
     {
         private readonly Purse _purse = new(coins);
+        private int _payments;
 
         public int Coins => _purse.Coins;
-        public int Payments { get; private set; }
+        public int Payments => _payments;
 
         public void Spend(int amount)
         {
             _purse.Take(amount);
-            Payments++;
+            _payments++;
         }
     }
 
     private sealed class Purse(int coins)
     {
-        public int Coins { get; private set; } = coins;
+        private int _coins = coins;
+
+        public int Coins => _coins;
 
         public void Take(int amount)
         {
-            Coins -= amount;
+            _coins -= amount;
         }
     }
 
     private sealed class PurseTwice(Purse first, Purse second)
     {
-        public Purse First { get; } = first;
-        public Purse Second { get; } = second;
+        private readonly Purse _first = first;
+        private readonly Purse _second = second;
+
+        public Purse First => _first;
+        public Purse Second => _second;
     }
 
     private sealed class UserLike
     {
         private static int s_constructed;
+        private readonly string _email;
+        private readonly string _name;
 
         public UserLike(string email, string name)
         {
@@ -956,14 +973,14 @@ public class OldDeepCopyTests
                 throw new ArgumentException("An email address needs an @.", nameof(email));
             }
 
-            ContactEmail = email;
-            DisplayName = name;
+            _email = email;
+            _name = name;
             Interlocked.Increment(ref s_constructed);
         }
 
         public static int Constructed => Volatile.Read(ref s_constructed);
-        public string ContactEmail { get; }
-        public string DisplayName { get; }
+        public string ContactEmail => _email;
+        public string DisplayName => _name;
     }
 
     private sealed class NodePair(object first, object second)
@@ -1036,7 +1053,9 @@ public class OldDeepCopyTests
 
     private sealed class DerivedKennel(int derivedOnly) : Kennel
     {
-        public int DerivedOnly { get; } = derivedOnly;
+        private readonly int _derivedOnly = derivedOnly;
+
+        public int DerivedOnly => _derivedOnly;
     }
 
     private class Animal
@@ -1150,7 +1169,9 @@ public class OldDeepCopyTests
 
     private readonly struct Ledger(List<int> entries)
     {
-        public List<int> Entries { get; } = entries;
+        private readonly List<int> _entries = entries;
+
+        public List<int> Entries => _entries;
     }
 
     private readonly struct Folder(Ledger ledger)
