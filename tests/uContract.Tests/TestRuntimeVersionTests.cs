@@ -1,24 +1,42 @@
 using System.Globalization;
+using System.Runtime.Versioning;
 
 namespace uContract.Tests;
 
-// CI runs the suite a second time with DOTNET_ROLL_FORWARD=LatestMajor so that the tests gated on the runtime version
-// run on the .NET 10 runtime. If that runtime were missing, the run would fall back to .NET 8, the gated tests would be
-// skipped, and the step would still pass. That step sets ExpectedRuntimeMajorVariable, and this test fails when the
-// runtime it runs on is not that major version. Without the variable it checks nothing.
+// Several tests are gated on the runtime version. If a test assembly ran on a runtime of another major version than the
+// framework it was built for (for example net8.0 rolled forward to the .NET 10 runtime), the gated tests would run
+// against the wrong runtime and the step would still pass. This test fails in that case.
+//
+// The expected major comes from the assembly's own TargetFrameworkAttribute, not from AppContext.TargetFrameworkName:
+// under dotnet test the latter reports the test host's framework, not the test assembly's.
 public class TestRuntimeVersionTests
 {
-    private const string ExpectedRuntimeMajorVariable = "UCONTRACT_EXPECTED_RUNTIME_MAJOR";
+    private const string FrameworkNamePrefix = ".NETCoreApp,Version=v";
 
     [Fact]
-    public void TheSuite_WhenARuntimeMajorVersionIsExpected_RunsOnIt()
+    public void TheSuite_WhenRunningOnARuntime_RunsOnTheMajorVersionItWasBuiltFor()
     {
-        string? expected = Environment.GetEnvironmentVariable(ExpectedRuntimeMajorVariable);
-        if (string.IsNullOrEmpty(expected))
+        int? expected = BuiltForMajor(typeof(TestRuntimeVersionTests).Assembly);
+
+        Assert.True(expected.HasValue, "The framework the test assembly was built for could not be determined.");
+        Assert.Equal(expected.Value, Environment.Version.Major);
+    }
+
+    private static int? BuiltForMajor(System.Reflection.Assembly assembly)
+    {
+        string? frameworkName = assembly
+            .GetCustomAttributes(typeof(TargetFrameworkAttribute), inherit: false)
+            .Cast<TargetFrameworkAttribute>()
+            .Select(attribute => attribute.FrameworkName)
+            .FirstOrDefault();
+
+        if (frameworkName is null || !frameworkName.StartsWith(FrameworkNamePrefix, StringComparison.Ordinal))
         {
-            return;
+            return null;
         }
 
-        Assert.Equal(int.Parse(expected, CultureInfo.InvariantCulture), Environment.Version.Major);
+        string version = frameworkName[FrameworkNamePrefix.Length..];
+        string major = version.Split('.')[0];
+        return int.TryParse(major, NumberStyles.None, CultureInfo.InvariantCulture, out int result) ? result : null;
     }
 }
