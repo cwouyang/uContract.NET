@@ -16,7 +16,7 @@ dotnet test -c Release
 Rider configuration (one-time, per-developer):
 
 1. Install the CSharpier plugin from the Rider marketplace; restart Rider.
-2. Settings -> Tools -> CSharpier: enable "Run on save" and "Reformat code on save". Pin the plugin version to match the CLI version in `.config/dotnet-tools.json` (currently `1.3.0`).
+2. Settings -> Tools -> CSharpier: enable "Run on save" and "Reformat code on save". Pin the plugin version to match the CLI version pinned in `.config/dotnet-tools.json`.
 3. Settings -> Keymap: rebind `Ctrl+Alt+L` (Reformat Code) to the CSharpier Format action so the IDE shortcut matches CI.
 4. Settings -> Editor -> Code Cleanup: create a `uContract-safe` profile containing only "CSharpier Format". Do not run Full Cleanup on this codebase.
 5. Settings -> Editor -> Code Style -> C#: enable "Load from EditorConfig" so `.editorconfig` governs per-project style. `tests/.editorconfig` lowers the auto-property preference to `silent`, because the reflection-test fixtures use hand-written fields on purpose.

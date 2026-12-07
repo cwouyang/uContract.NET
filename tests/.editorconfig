@@ -1,7 +1,8 @@
 # Not root = true: this file layers on the repository .editorconfig.
 
 # Test fixtures of this reflection-based library use hand-written fields on purpose: the field shape
-# (names, shadowing, readonly, private backing fields) is the test input. The auto-property preference is
-# therefore not enforced under tests/; src keeps it.
+# (names, shadowing, private backing fields) is the test input. The auto-property preference is
+# therefore relaxed under tests/; src keeps it. (The code-style rule IDE0044 still adds readonly to a fixture
+# field that only the constructor assigns; this setting does not change that.)
 [*.cs]
 dotnet_style_prefer_auto_properties = true:silent

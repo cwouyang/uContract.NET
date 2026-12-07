@@ -2207,11 +2207,11 @@ public static class Program
 
         // ---- EnsureImmutableCollection accepts a type by the full name of its generic type definition. ----
 
-        // A class of this program with the full name System.Collections.ObjectModel.ReadOnlySet`1 (see
-        // ReadOnlySetStandIn.cs). The library has no reference to a type of that name, so the check shows that
-        // the method accepts a type by the full name of its generic type definition. The other checks of this
-        // method that expect no exception with postconditions on pass a type that is, derives from or implements
-        // a type that the library refers to. On .NET 9 and later the instance is the framework type.
+        // The subject has the full name System.Collections.ObjectModel.ReadOnlySet`1: on net8.0 a class of this
+        // program (see ReadOnlySetStandIn.cs), on net10.0 the framework type. In both cases the library refers to
+        // it only by its full name, so the check shows that the method accepts a type by the full name of its
+        // generic type definition. The other checks of this method that expect no exception with postconditions on
+        // pass a type that is, derives from or implements a type that the library refers to.
         yield return new Check(
             91,
             "EnsureImmutableCollection class with the full name of ReadOnlySet",

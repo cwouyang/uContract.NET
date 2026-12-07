@@ -53,7 +53,8 @@ internal static class MemberComparison
 
     // The public key tokens the assemblies of the .NET runtime and libraries are signed with: every token that
     // occurs in the .NET 8 shared frameworks (Microsoft.NETCore.App, Microsoft.AspNetCore.App and
-    // Microsoft.WindowsDesktop.App).
+    // Microsoft.WindowsDesktop.App). The same set holds for the .NET 10 shared frameworks (measured on 10.0.14, as
+    // of 2026-12-07).
     private static readonly string[] FrameworkPublicKeyTokens =
     [
         "7cec85d7bea7798e",

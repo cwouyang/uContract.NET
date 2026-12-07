@@ -8,6 +8,9 @@ namespace uContract.Tests;
 //
 // The expected major comes from the assembly's own TargetFrameworkAttribute, not from AppContext.TargetFrameworkName:
 // under dotnet test the latter reports the test host's framework, not the test assembly's.
+//
+// No CI step exercises this guard any more. To see it fire, run
+// `DOTNET_ROLL_FORWARD=LatestMajor dotnet test -f net8.0` on a machine with a newer runtime installed.
 public class TestRuntimeVersionTests
 {
     private const string DotNetCoreIdentifier = ".NETCoreApp";

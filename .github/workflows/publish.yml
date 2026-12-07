@@ -22,7 +22,7 @@ jobs:
           global-json-file: global.json
           # 8.0.x installs the 8.0 SDK and runtime, because setup-dotnet has no runtime-only
           # input. The 8.0 runtime is what the net8.0 tests need; the net10.0 tests run on the
-          # .NET 10 runtime that comes with the SDK 10.
+          # newest installed .NET 10 runtime (in CI as of 2026-12-07: 10.0.15, already on the runner image).
           dotnet-version: 8.0.x
 
       - name: Validate version

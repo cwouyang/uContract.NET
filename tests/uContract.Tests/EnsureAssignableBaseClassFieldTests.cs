@@ -421,7 +421,8 @@ public class EnsureAssignableBaseClassFieldTests
         Assert.Empty(names.Intersect(privateFieldsOfDeflateStream, StringComparer.Ordinal));
     }
 
-    // No class signed with 31bf3856ad364e35 is reachable from this net8.0 test project: the token ships in
+    // No class signed with 31bf3856ad364e35 is reachable from this test project, on net8.0 or net10.0: in
+    // Microsoft.NETCore.App the token signs only facades (measured on 8.0.33 and 10.0.14), and it ships in
     // Microsoft.WindowsDesktop.App (for example WindowsBase), so the token decision itself is pinned, for
     // both tokens added to the framework stop.
     [Theory]

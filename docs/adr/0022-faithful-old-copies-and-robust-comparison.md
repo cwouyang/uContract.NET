@@ -4345,7 +4345,9 @@ kept as written. The work is [PR #96](https://github.com/cwouyang/uContract.NET/
   roll-forward reached 11, not 10. The tests now build for `net10.0` and run on the .NET 10
   runtime, and the `net8.0` build runs on the .NET 8 runtime; the runtime guard checks each
   assembly's own target major. Testing on the newest runtime major (.NET 11) is a non-goal of this
-  change and is a follow-up.
+  change and is a follow-up. Dropping the step also drops coverage of the shipped `net8.0` assembly
+  on a runtime newer than 8 (what a `net9.0` application, or a `net8.0` one run with roll-forward,
+  gets); that is also a follow-up.
 - **The stand-ins are `net8.0` only.** Where the text above names `LockStandIn.cs`, the stand-in
   is compiled for `net8.0` only, as is `ReadOnlySetStandIn.cs`: built for .NET 10, both clash with
   .NET 10 types (CS0436, [ADR-0020](0020-contracts-enabled-by-default.md), 2026-11-09 Amendment).
