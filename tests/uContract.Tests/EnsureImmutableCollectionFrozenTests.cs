@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using System.Collections.Immutable;
+using System.Linq;
 using uContract.Exceptions;
 
 namespace uContract.Tests;
@@ -22,7 +23,7 @@ public class EnsureImmutableCollectionFrozenTests
     [Fact]
     public void EnsureImmutableCollection_WhenEmptyFrozenSet_ReturnsCollection()
     {
-        FrozenSet<int> argument = FrozenSet<int>.Empty;
+        FrozenSet<int> argument = Enumerable.Empty<int>().ToFrozenSet();
 
         FrozenSet<int> result = Contract.EnsureImmutableCollection(argument);
 

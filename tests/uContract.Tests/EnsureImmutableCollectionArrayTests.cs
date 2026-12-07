@@ -13,7 +13,10 @@ public unsafe class EnsureImmutableCollectionArrayTests
     [Fact]
     public void EnsureImmutableCollection_WhenArrayOfImmutableLists_ThrowsPostconditionViolationException()
     {
-        ImmutableList<int>[] argument = [ImmutableList.Create(1)];
+        ImmutableList<int>[] argument =
+        [
+            [1],
+        ];
 
         AssertViolation(() => Contract.EnsureImmutableCollection(argument));
     }
@@ -21,7 +24,10 @@ public unsafe class EnsureImmutableCollectionArrayTests
     [Fact]
     public void EnsureImmutableCollection_WhenArrayOfImmutableArrays_ThrowsPostconditionViolationException()
     {
-        ImmutableArray<int>[] argument = [ImmutableArray.Create(1)];
+        ImmutableArray<int>[] argument =
+        [
+            [1],
+        ];
 
         AssertViolation(() => Contract.EnsureImmutableCollection(argument));
     }
@@ -31,7 +37,9 @@ public unsafe class EnsureImmutableCollectionArrayTests
     {
         ImmutableList<int>[][] argument =
         [
-            [ImmutableList.Create(1)],
+            [
+                [1],
+            ],
         ];
 
         AssertViolation(() => Contract.EnsureImmutableCollection(argument));

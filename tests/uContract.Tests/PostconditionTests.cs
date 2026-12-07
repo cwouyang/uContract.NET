@@ -93,10 +93,7 @@ public class EnsureTests
     {
         const int x = 10;
 
-        await Task.Run(() =>
-        {
-            Contract.Ensure("x must be positive", () => x > 0);
-        });
+        await Task.Run(() => Contract.Ensure("x must be positive", () => x > 0));
 
         Assert.True(true);
     }
@@ -107,12 +104,8 @@ public class EnsureTests
         const int x = -1;
 
         await Assert.ThrowsAsync<PostconditionViolationException>(async () =>
-        {
-            await Task.Run(() =>
-            {
-                Contract.Ensure("x must be positive", () => x > 0);
-            });
-        });
+            await Task.Run(() => Contract.Ensure("x must be positive", () => x > 0))
+        );
     }
 
     [Fact]
@@ -446,10 +439,7 @@ public class EnsureNotNullTests
     {
         const string value = "not null";
 
-        await Task.Run(() =>
-        {
-            Contract.EnsureNotNull("Value", value);
-        });
+        await Task.Run(() => Contract.EnsureNotNull("Value", value));
 
         Assert.True(true);
     }
@@ -460,12 +450,8 @@ public class EnsureNotNullTests
         string? value = null;
 
         await Assert.ThrowsAsync<PostconditionViolationException>(async () =>
-        {
-            await Task.Run(() =>
-            {
-                Contract.EnsureNotNull("Value", value);
-            });
-        });
+            await Task.Run(() => Contract.EnsureNotNull("Value", value))
+        );
     }
 
     [Fact]
@@ -585,7 +571,7 @@ public class EnsureImmutableCollectionTests
     [Fact]
     public void EnsureImmutableCollection_WhenImmutableList_ReturnsCollection()
     {
-        ImmutableList<string> immutableList = ImmutableList.Create("Alice", "Bob");
+        ImmutableList<string> immutableList = ["Alice", "Bob"];
 
         ImmutableList<string> result = Contract.EnsureImmutableCollection(immutableList);
 
@@ -708,7 +694,7 @@ public class EnsureImmutableCollectionTests
     public void EnsureImmutableCollection_InsideAnotherContractsCondition_ReturnsANullCollectionUnchecked()
     {
         ImmutableList<string>? collection = null;
-        ImmutableList<string>? result = ImmutableList<string>.Empty;
+        ImmutableList<string>? result = [];
         bool reachedEnd = false;
         bool nestedRan = false;
 
@@ -762,9 +748,9 @@ public class EnsureImmutableCollectionTests
         Assert.Contains("Alice", result, StringComparer.Ordinal);
         return;
 
-        ImmutableList<string> GetNames()
+        static ImmutableList<string> GetNames()
         {
-            ImmutableList<string> names = ImmutableList.Create("Alice", "Bob", "Charlie");
+            ImmutableList<string> names = ["Alice", "Bob", "Charlie"];
             return Contract.EnsureImmutableCollection(names);
         }
     }
@@ -772,7 +758,7 @@ public class EnsureImmutableCollectionTests
     [Fact]
     public async Task EnsureImmutableCollection_WhenUsedInAsyncContext_WorksCorrectly()
     {
-        ImmutableList<string> immutableList = ImmutableList.Create("Alice", "Bob");
+        ImmutableList<string> immutableList = ["Alice", "Bob"];
 
         ImmutableList<string> result = await Task.Run(() => Contract.EnsureImmutableCollection(immutableList));
 
@@ -785,9 +771,8 @@ public class EnsureImmutableCollectionTests
         List<string> mutableList = ["Alice", "Bob"];
 
         await Assert.ThrowsAsync<PostconditionViolationException>(async () =>
-        {
-            await Task.Run(() => Contract.EnsureImmutableCollection(mutableList));
-        });
+            await Task.Run(() => Contract.EnsureImmutableCollection(mutableList))
+        );
     }
 }
 
@@ -2197,25 +2182,20 @@ public class EnsureAssignableTests
         public bool Ran { get; set; }
     }
 
-    private readonly struct ProbedValue
+    private readonly struct ProbedValue(EnsureAssignableTests.EqualsProbe probe)
     {
-        private readonly EqualsProbe _probe;
-
-        public ProbedValue(EqualsProbe probe)
-        {
-            _probe = probe;
-        }
+        private readonly EqualsProbe _probe = probe;
 
         public override bool Equals(object? obj)
         {
             // A lambda in a struct member cannot use the field directly (CS1673).
-            EqualsProbe probe = _probe;
-            probe.Calls++;
+            EqualsProbe capturedProbe = _probe;
+            capturedProbe.Calls++;
             Contract.Ensure(
                 "Contract inside Equals",
                 () =>
                 {
-                    probe.Ran = true;
+                    capturedProbe.Ran = true;
                     return true;
                 }
             );
@@ -2254,16 +2234,10 @@ public class EnsureAssignableTests
 
     private sealed record TestPersonRecord(string Name, int Age, string Email);
 
-    private struct TestPoint
+    private struct TestPoint(int x, int y)
     {
-        public int X { get; set; }
-        public int Y { get; set; }
-
-        public TestPoint(int x, int y)
-        {
-            X = x;
-            Y = y;
-        }
+        public int X { get; set; } = x;
+        public int Y { get; set; } = y;
     }
 
     private record struct TestPointRecordStruct(int X, int Y);

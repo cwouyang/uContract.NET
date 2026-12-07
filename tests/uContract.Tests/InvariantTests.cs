@@ -92,10 +92,7 @@ public class InvariantTests
     {
         const int balance = 100;
 
-        await Task.Run(() =>
-        {
-            Contract.Invariant("balance must be non-negative", () => balance >= 0);
-        });
+        await Task.Run(() => Contract.Invariant("balance must be non-negative", () => balance >= 0));
 
         Assert.True(true);
     }
@@ -106,12 +103,8 @@ public class InvariantTests
         const int balance = -1;
 
         await Assert.ThrowsAsync<InvariantViolationException>(async () =>
-        {
-            await Task.Run(() =>
-            {
-                Contract.Invariant("balance must be non-negative", () => balance >= 0);
-            });
-        });
+            await Task.Run(() => Contract.Invariant("balance must be non-negative", () => balance >= 0))
+        );
     }
 
     [Fact]
@@ -222,10 +215,7 @@ public class InvariantNotNullTests
     {
         const string value = "not null";
 
-        await Task.Run(() =>
-        {
-            Contract.InvariantNotNull("Value", value);
-        });
+        await Task.Run(() => Contract.InvariantNotNull("Value", value));
 
         Assert.True(true);
     }
@@ -236,12 +226,8 @@ public class InvariantNotNullTests
         string? value = null;
 
         await Assert.ThrowsAsync<InvariantViolationException>(async () =>
-        {
-            await Task.Run(() =>
-            {
-                Contract.InvariantNotNull("Value", value);
-            });
-        });
+            await Task.Run(() => Contract.InvariantNotNull("Value", value))
+        );
     }
 
     [Fact]

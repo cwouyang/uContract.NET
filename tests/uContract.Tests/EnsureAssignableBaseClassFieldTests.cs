@@ -444,16 +444,18 @@ public class EnsureAssignableBaseClassFieldTests
 
     private static string[] MemberNames<T>()
     {
-        return MemberComparison.GetOrCacheMetadata(typeof(T)).Members.Select(member => member.Name).ToArray();
+        return [.. MemberComparison.GetOrCacheMetadata(typeof(T)).Members.Select(member => member.Name)];
     }
 
     // The private instance fields a framework class declares, read from the framework itself.
     private static string[] PrivateInstanceFieldNames(Type type)
     {
-        return type.GetFields(BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-            .Where(field => field.IsPrivate)
-            .Select(field => field.Name)
-            .ToArray();
+        return
+        [
+            .. type.GetFields(BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+                .Where(field => field.IsPrivate)
+                .Select(field => field.Name),
+        ];
     }
 
     private class Base
@@ -533,7 +535,8 @@ public class EnsureAssignableBaseClassFieldTests
 
     private sealed class HandWrittenEmail
     {
-        private string _email = "original@example.com";
+        // volatile keeps this a hand-written backing field: IDE0032 does not offer an auto-property for it.
+        private volatile string _email = "original@example.com";
 
         public string Email
         {
@@ -744,7 +747,7 @@ public class EnsureAssignableBaseClassFieldWithoutDynamicCodeTests
     private class StateBase
     {
 #pragma warning disable CS0414 // Assigned but never read: the field exists to be compared.
-        private int _state = 1;
+        private readonly int _state = 1;
 #pragma warning restore CS0414
     }
 

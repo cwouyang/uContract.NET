@@ -13,16 +13,18 @@ public class OldPairingTests
 
     private static string[] EntriesOf(PostconditionViolationException exception)
     {
-        return exception
-            .Description.Split('\n')
-            .Where(line => line.StartsWith("  - ", StringComparison.Ordinal))
-            .Order(StringComparer.Ordinal)
-            .ToArray();
+        return
+        [
+            .. exception
+                .Description.Split('\n')
+                .Where(line => line.StartsWith("  - ", StringComparison.Ordinal))
+                .Order(StringComparer.Ordinal),
+        ];
     }
 
     private static string[] Entries(params string[] names)
     {
-        return names.Select(name => "  - " + name).Order(StringComparer.Ordinal).ToArray();
+        return [.. names.Select(name => "  - " + name).Order(StringComparer.Ordinal)];
     }
 
     private static string[] ViolationsOf(Action postcondition)
@@ -39,7 +41,6 @@ public class OldPairingTests
     {
         private string _email;
         private string _name;
-        private DateTime _createdAt;
         private DateTime _lastModified;
         private int _loginCount;
 
@@ -50,12 +51,12 @@ public class OldPairingTests
 
             _email = email;
             _name = name;
-            _createdAt = DateTime.UtcNow;
+            CreatedAt = DateTime.UtcNow;
             _lastModified = DateTime.UtcNow;
             _loginCount = 0;
         }
 
-        public DateTime CreatedAt => _createdAt;
+        public DateTime CreatedAt { get; }
 
         public void ChangeEmail(string newEmail)
         {
@@ -145,7 +146,6 @@ public class OldPairingTests
 #pragma warning disable CS0414 // Assigned but never read: the field exists to be compared.
         private string _label = "ledger";
 #pragma warning restore CS0414
-        private decimal _total = 12.5m;
 
         public void Bump(bool alsoRelabel)
         {
@@ -163,10 +163,10 @@ public class OldPairingTests
         {
             _count = 70;
             _label = "prepared";
-            _total = 99.5m;
+            Total = 99.5m;
         }
 
-        public decimal Total => _total;
+        public decimal Total { get; private set; } = 12.5m;
     }
 
     [Fact]
@@ -289,7 +289,7 @@ public class OldPairingTests
     private sealed class Holder
     {
         private Animal _pet = new Dog { Name = "Rex", Tricks = 2 };
-        private IShape _shape = new Polygon { Sides = 4 };
+        private readonly IShape _shape = new Polygon { Sides = 4 };
         private object _payload = new Polygon { Sides = 3 };
 
         public void Retrain()
@@ -681,15 +681,7 @@ public class OldPairingTests
 
         public TreeNode? Parent
         {
-            get
-            {
-                if (++s_parentReads > FuseLimit)
-                {
-                    throw new FuseBlownException();
-                }
-
-                return _parent;
-            }
+            get { return ++s_parentReads > FuseLimit ? throw new FuseBlownException() : _parent; }
         }
 
         public static void ResetFuse()
@@ -763,13 +755,11 @@ public class OldPairingTests
 
     private sealed class ScopedCounter
     {
-        private readonly AsyncLocal<int> _scope = new();
-
-        public AsyncLocal<int> Scope => _scope;
+        public AsyncLocal<int> Scope { get; } = new();
 
         public void Enter(int scope)
         {
-            _scope.Value = scope;
+            Scope.Value = scope;
         }
     }
 
