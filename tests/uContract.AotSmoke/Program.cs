@@ -3126,9 +3126,9 @@ public static class Program
             Expect.Ok
         );
 
-        // Control for check 169: the same fixture with element 0 different and element 2 equal is reported, so the
-        // built-in Equals that decides there sees element 0. Mutation: element 0 holds different lists.
-        // Visibility: as check 169.
+        // On net8.0, control for check 169: the same fixture with element 0 different and element 2 equal is
+        // reported, so the built-in Equals that decides there sees element 0. Mutation: element 0 holds different
+        // lists. Visibility: as check 169.
         yield return new Check(
             174,
             "Unpreserved struct without Equals holding a preserved inline array, element 0 changed",
@@ -3181,9 +3181,9 @@ public static class Program
             Expect.Ok
         );
 
-        // Control for check 176: with element 0 different, the record's Equals says "unequal", and its members cannot
-        // be listed, so the call cannot compare it; this shows that the record's Equals decides there. Mutation:
-        // element 0 holds different lists. Visibility: as check 176.
+        // On net8.0, control for check 176: with element 0 different, the record's Equals says "unequal", and its
+        // members cannot be listed, so the call cannot compare it; this shows that the record's Equals decides there.
+        // Mutation: element 0 holds different lists. Visibility: as check 176.
         yield return new Check(
             177,
             "Unpreserved record class holding a preserved inline array, element 0 changed",
