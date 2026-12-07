@@ -205,7 +205,7 @@ export DBC=off
 
 ## Requirements
 
-- **.NET 8.0 or later**
+- **.NET 8.0 or later** (the package carries a `net8.0` and a `net10.0` assembly; NuGet picks the one that fits your target framework)
 - **C# 12** (nullable reference types enabled)
 - **No external dependencies** (uses only .NET built-in APIs)
 

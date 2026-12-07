@@ -2,7 +2,7 @@
 
 ## Setup
 
-Requires the .NET 8 SDK 8.0.427 or a later 8.0.4xx patch, as `global.json` sets.
+Requires the .NET SDK 10 that `global.json` names (a later patch of its band is accepted), plus an 8.0 runtime, which the `net8.0` tests run on. The library builds for `net8.0` and `net10.0`; `dotnet test` runs both.
 
 ```bash
 git clone https://github.com/cwouyang/uContract.NET.git
@@ -16,10 +16,10 @@ dotnet test -c Release
 Rider configuration (one-time, per-developer):
 
 1. Install the CSharpier plugin from the Rider marketplace; restart Rider.
-2. Settings -> Tools -> CSharpier: enable "Run on save" and "Reformat code on save". Pin the plugin version to match the CLI version in `.config/dotnet-tools.json` (currently `1.2.6`).
+2. Settings -> Tools -> CSharpier: enable "Run on save" and "Reformat code on save". Pin the plugin version to match the CLI version in `.config/dotnet-tools.json` (currently `1.3.0`).
 3. Settings -> Keymap: rebind `Ctrl+Alt+L` (Reformat Code) to the CSharpier Format action so the IDE shortcut matches CI.
 4. Settings -> Editor -> Code Cleanup: create a `uContract-safe` profile containing only "CSharpier Format". Do not run Full Cleanup on this codebase.
-5. Settings -> Editor -> Code Style -> C#: enable "Load from EditorConfig" so `.editorconfig` governs per-project style.
+5. Settings -> Editor -> Code Style -> C#: enable "Load from EditorConfig" so `.editorconfig` governs per-project style. `tests/.editorconfig` lowers the auto-property preference to `silent`, because the reflection-test fixtures use hand-written fields on purpose.
 6. Run once per clone:
 
    ```bash
@@ -57,7 +57,32 @@ dotnet build -c Release -p:ContinuousIntegrationBuild=true --no-restore
 dotnet test -c Release --no-build --verbosity normal
 ```
 
-These seven cover everything CI runs except the Native AOT smoke test, which CI publishes and runs on Linux (`tests/uContract.AotSmoke`); reproducing it needs the platform's native toolchain. An ordinary `dotnet run` of that project must be given `--report` (or `-p:PublishAot=false`): a project with `PublishAot` reports no dynamic-code support even under the JIT, so it would otherwise assert.
+These seven cover everything CI runs except the Native AOT smoke test, which CI publishes and runs on Linux (`tests/uContract.AotSmoke`); reproducing it needs the platform's native toolchain. The smoke project has two target frameworks, so `dotnet run` and `dotnet publish` need `-f <tfm>` (`net8.0` or `net10.0`). An ordinary `dotnet run -f <tfm>` of that project must be given `--report` (or `-p:PublishAot=false`): a project with `PublishAot` reports no dynamic-code support even under the JIT, so it would otherwise assert.
+
+On a win-x64 machine without a Visual Studio Developer prompt, Native AOT works from Git Bash when the shell can find the linker and the Windows SDK libraries. Put this prefix in the same command as `dotnet publish`; it changes only that shell process, and the Windows Kits version must be one that is installed:
+
+```bash
+export PATH="/c/Program Files (x86)/Microsoft Visual Studio/Installer:$PATH"; export LIB='C:\Program Files (x86)\Windows Kits\10\Lib\10.0.22621.0\um\x64;C:\Program Files (x86)\Windows Kits\10\Lib\10.0.22621.0\ucrt\x64'; dotnet publish tests/uContract.AotSmoke/uContract.AotSmoke.csproj -c Release -f net10.0 -r win-x64 -warnaserror -o <output dir>
+```
+
+Then run `<output dir>/uContract.AotSmoke.exe --assert`, and again with `DBC_POST=off`. Use one output folder per target. On `net10.0` the smoke check 89 is a known failure (#85); the run reports it as XFAIL.
+
+### NuGet Advisories
+
+A restore that fails with NU1901-NU1904 reports an advisory on a package that the build uses. Do not hide it with `WarningsNotAsErrors`, which stops the restore failing on every advisory of that code, for every package.
+
+**The 8.0 Native AOT pack.** SDK 10 maps the `net8.0` Native AOT build to the 8.0 ILCompiler pack, which can carry an advisory that no SDK update removes. If it fails the restore, add one `NuGetAuditSuppress` item per advisory, in `tests/uContract.AotSmoke/uContract.AotSmoke.csproj` only, as issue #82 describes. Copy the URL exactly as the message prints it, and name the advisory in a comment:
+
+```xml
+<ItemGroup>
+  <!-- GHSA-xxxx-xxxx-xxxx: suppressed while the net8.0 target ships (issue #82). -->
+  <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-xxxx-xxxx-xxxx" />
+</ItemGroup>
+```
+
+Remove the items when the `net8.0` target is dropped, or when a patched 8.0 pack exists.
+
+**A transitive package.** First update the test-only dependency that brings it in. If no fixed version exists, add a `NuGetAuditSuppress` item for the advisory, with a comment, and open an issue to remove it.
 
 ### Upgrading CSharpier
 

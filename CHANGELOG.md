@@ -78,6 +78,13 @@ AOT](README.md#trimming-and-native-aot) in the README.
 
 ### Changed
 
+- The package contains two assemblies, `lib/net8.0` and `lib/net10.0`; an application takes the
+  one that fits its target framework. The library is built with SDK 10 (`global.json`), and the
+  `net8.0` assembly still runs on the .NET 8 runtime. CI runs the unit tests of each target on that
+  target's own runtime (as of 2026-12-07, `net8.0` on .NET 8.0.34 and `net10.0` on .NET 10.0.15) and
+  the Native AOT smoke program for both targets on Linux. On `net10.0` the smoke check 89 is a
+  known failure, reported as XFAIL and not as a failure (#85). The public API is the same for both
+  targets (#82).
 - **BREAKING**: `Old<T>()` copies by reflection instead of JSON. Each object is a bitwise clone, so
   the copy keeps private state, `readonly` fields, base-class fields and the runtime type of every
   node, the top level included. A shared or cyclic reference is copied once and the cycle is kept.
@@ -647,7 +654,7 @@ AOT](README.md#trimming-and-native-aot) in the README.
   `[InlineArray]` struct, also for equal values: as a member, an element, a boxed value, an `Old` copy,
   or inside a struct whose built-in `Equals` reaches it (a `record struct` or a tuple with an inline
   array, a struct that holds such a tuple, a struct whose `object` field holds an inline array). The
-  package targets `net8.0`, and an application on .NET 10 runs it on the .NET 10 runtime. An exception
+  package has a `net8.0` and a `net10.0` assembly, and on .NET 10 the exception came from the runtime in both. An exception
   thrown by an `Equals` written by hand still propagates (see the known limitations for a record under
   a base record with a typed `Equals` written by hand) (#84; ADR-0022).
 

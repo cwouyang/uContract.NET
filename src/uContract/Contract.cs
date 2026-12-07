@@ -30,8 +30,9 @@ namespace uContract;
 /// </remarks>
 public static class Contract
 {
-    // The framework declares ReadOnlySet<T>, a read-only wrapper of a set, from .NET 9; this library is built for
-    // .NET 8 and cannot refer to that type, so the full name of its generic type definition is written out here.
+    // The framework declares ReadOnlySet<T>, a read-only wrapper of a set, from .NET 9; the full name of its
+    // generic type definition is written out here, so that the net8.0 assembly, which cannot refer to the type,
+    // recognizes it too, and both assemblies match it the same way.
     // EnsureImmutableCollection reads the other full names that it compares from the types of the framework, once
     // (see ImmutableCollectionFullNames).
     private const string ReadOnlySetFullName = "System.Collections.ObjectModel.ReadOnlySet`1";
@@ -928,8 +929,8 @@ public static class Contract
     ///     from a generic type whose definition has the full name of <c>ReadOnlyCollection&lt;T&gt;</c> or
     ///     <c>ReadOnlyDictionary&lt;TKey, TValue&gt;</c>, or the full name
     ///     <c>System.Collections.ObjectModel.ReadOnlySet`1</c>. The framework declares <c>ReadOnlySet&lt;T&gt;</c>,
-    ///     a read-only wrapper of a set, from .NET 9; this library is built for .NET 8 and cannot refer to that
-    ///     type, so it holds that full name as text.
+    ///     a read-only wrapper of a set, from .NET 9; the <c>net8.0</c> assembly cannot refer to that type, so
+    ///     both assemblies hold that full name as text and match the type by it.
     ///     The method does not compare the assembly that declares a generic type definition. Where a condition
     ///     above names an interface to implement, an interface of another assembly whose generic definition has
     ///     the same full name stands for it; where a condition names a type to be or to derive from, a type of

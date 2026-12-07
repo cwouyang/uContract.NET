@@ -14,9 +14,10 @@ namespace uContract;
 /// </summary>
 /// <remarks>
 ///     The .NET 9+ runtime offers <c>RuntimeHelpers.SizeOf</c> and <c>RuntimeHelpers.Box</c>, which need no dynamic
-///     code; this library targets .NET 8, so they are bound at run time. The .NET 8 runtime has neither, and its only
-///     way to read a struct element of a type known at run time is a generic method instantiated over it, which needs
-///     dynamic code. Neither runtime offers a way to write one without such a method.
+///     code; the <c>net8.0</c> assembly cannot refer to them, so both assemblies bind them at run time. The .NET 8
+///     runtime has neither, and its only way to read a struct element of a type known at run time is a generic method
+///     instantiated over it, which needs dynamic code. Neither runtime offers a way to write one without such a
+///     method.
 /// </remarks>
 internal static class StructElements
 {
