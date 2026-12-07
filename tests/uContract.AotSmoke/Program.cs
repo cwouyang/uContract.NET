@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using uContract.Exceptions;
 
 namespace uContract.AotSmoke;
@@ -1001,6 +1002,8 @@ public static class Program
 
     public static int Main(string[] args)
     {
+        Console.WriteLine(RuntimeInformation.FrameworkDescription);
+
         // --assert refuses to fall back to report mode, so a publish that stopped being Native AOT fails the run.
         bool assert = args.Contains("--assert", StringComparer.Ordinal);
         if (assert && RuntimeFeature.IsDynamicCodeSupported)
@@ -1012,19 +1015,36 @@ public static class Program
         bool report =
             !assert && (RuntimeFeature.IsDynamicCodeSupported || args.Contains("--report", StringComparer.Ordinal));
         bool postconditionsEnabled = new ContractConfiguration().PostconditionsEnabled;
+        int passed = 0;
+        int expectedFailures = 0;
         int failures = 0;
+        int informational = 0;
 
         foreach (Check check in BuildChecks())
         {
             Expect expect = postconditionsEnabled ? check.Enabled : check.Disabled;
             (string status, string expected, string got, string message) = Evaluate(check, expect, report);
             Console.WriteLine($"{status} {check.Id} {check.Name} expected={expected} got={got} {message}");
-            if (string.Equals(status, "FAIL", StringComparison.Ordinal))
+            switch (status)
             {
-                failures++;
+                case "PASS":
+                    passed++;
+                    break;
+                case "XFAIL":
+                    expectedFailures++;
+                    break;
+                case "INFO":
+                    informational++;
+                    break;
+                default:
+                    failures++;
+                    break;
             }
         }
 
+        Console.WriteLine(
+            $"SUMMARY PASS={passed} XFAIL={expectedFailures} FAIL={failures}" + (report ? $" INFO={informational}" : "")
+        );
         return failures == 0 ? 0 : 1;
     }
 
