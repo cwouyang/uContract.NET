@@ -366,14 +366,17 @@ expectations, `tests/.editorconfig`) were approved by the maintainer on 2026-12-
   `NuGetAuditMode` is `all`. Procedure when an advisory fails the restore: update a test-only
   dependency first; if no fixed version exists, add a `NuGetAuditSuppress` item with a comment
   that names the advisory and an issue.
-- **`CheckEolTargetFramework=false`** is set in `Directory.Build.props`, unconditionally, with a
-  comment that cites #82. Measured in the `Microsoft.NET.EolTargetFrameworks.targets` of SDK
+- **`CheckEolTargetFramework=false`** is set in `Directory.Build.props` for `net8.0` only
+  (`Condition="'$(TargetFramework)' == 'net8.0'"`; maintainer, 2026-12-07), with a comment that
+  cites #82. Measured in the `Microsoft.NET.EolTargetFrameworks.targets` of SDK
   10.0.403: the property gates only NETSDK1138 (`_CheckForEolTargetFrameworks`); its default
   applies only to projects that are not libraries, so to the test and smoke projects and not to
   `src`. The `TreatWarningsAsErrors` property does not escalate NETSDK1138, but the `-warnaserror`
   of the smoke publish does. The EOL list of SDK 10.0.403 does not yet include `net8.0`. The
-  setting also disables the check for `net10.0`; whether that is wanted is an open question for
-  the maintainer, tracked outside this ADR.
+  check stays on for `net10.0`: NETSDK1138 still fires for `net10.0` once an SDK lists it as
+  end-of-life (.NET 10 support ends 2028-11), and the `-warnaserror` smoke publish then fails
+  loudly. Measured with a temporary item that listed 8.0 and 10.0 as end-of-life: NETSDK1138 for
+  `net10.0` only, not for `net8.0`.
 - **`tests/.editorconfig`** sets `dotnet_style_prefer_auto_properties = true:silent`. Reason: SDK
   10 enforces IDE0032 in the build, and the reflection-test fixtures use hand-written fields on
   purpose (field names, shadowing, `readonly` and private backing fields are the test input).
