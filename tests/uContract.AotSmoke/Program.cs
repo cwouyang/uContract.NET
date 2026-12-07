@@ -3013,16 +3013,22 @@ public static class Program
         );
 
         // Mutation: none. Visibility: DynamicDependency(All) on KeptBadgeBuffer and KeptBadge. The .NET 8 runtime
-        // reads struct elements only with dynamic code.
+        // reads struct elements only with dynamic code. On net8.0 the call throws (README, inline arrays, case (2):
+        // on the .NET 8 runtime without dynamic code an inline array of struct elements cannot be read); on net10.0
+        // the runtime reads them and the call passes.
         yield return new Check(
             165,
             "Preserved inline array of struct elements",
             KeptBadgeBufferUnchanged,
+#if NET10_0
+            Expect.Ok,
+#else
             Expect.Throws<InvalidOperationException>(
                 "cannot compare uContract.AotSmoke.KeptBadgeBuffer",
                 "dynamic code",
                 "DBC_POST=off"
             ),
+#endif
             Expect.Ok
         );
 
@@ -3066,7 +3072,15 @@ public static class Program
             169,
             "Unpreserved struct without Equals holding a preserved inline array, later element changed",
             UnseenStructHoldingKeptListBufferLaterElementChanged,
+#if NET10_0
+            // ADR-0021, "Known limitation: a struct or a record class that nothing preserves": on the .NET 10 runtime
+            // the built-in Equals throws NotSupportedException.
+            Expect.Throws<NotSupportedException>(
+                "Calling built-in Equals() or GetHashCode() on type marked as InlineArray is invalid"
+            ),
+#else
             Expect.Ok,
+#endif
             Expect.Ok
         );
 
@@ -3119,7 +3133,15 @@ public static class Program
             174,
             "Unpreserved struct without Equals holding a preserved inline array, element 0 changed",
             UnseenStructHoldingKeptListBufferFirstElementChanged,
+#if NET10_0
+            // ADR-0021, "Known limitation: a struct or a record class that nothing preserves": on the .NET 10 runtime
+            // the built-in Equals throws NotSupportedException, so this check no longer controls check 169.
+            Expect.Throws<NotSupportedException>(
+                "Calling built-in Equals() or GetHashCode() on type marked as InlineArray is invalid"
+            ),
+#else
             Expect.Throws<PostconditionViolationException>("Inner"),
+#endif
             Expect.Ok
         );
 
@@ -3147,7 +3169,15 @@ public static class Program
             176,
             "Unpreserved record class holding a preserved inline array, later element changed",
             UnseenRecordHoldingKeptListBufferLaterElementChanged,
+#if NET10_0
+            // ADR-0021, "Known limitation: a struct or a record class that nothing preserves": on the .NET 10 runtime
+            // the built-in Equals throws NotSupportedException.
+            Expect.Throws<NotSupportedException>(
+                "Calling built-in Equals() or GetHashCode() on type marked as InlineArray is invalid"
+            ),
+#else
             Expect.Ok,
+#endif
             Expect.Ok
         );
 
@@ -3158,10 +3188,18 @@ public static class Program
             177,
             "Unpreserved record class holding a preserved inline array, element 0 changed",
             UnseenRecordHoldingKeptListBufferFirstElementChanged,
+#if NET10_0
+            // ADR-0021, "Known limitation: a struct or a record class that nothing preserves": on the .NET 10 runtime
+            // the built-in Equals throws NotSupportedException, so this check no longer controls check 176.
+            Expect.Throws<NotSupportedException>(
+                "Calling built-in Equals() or GetHashCode() on type marked as InlineArray is invalid"
+            ),
+#else
             Expect.Throws<InvalidOperationException>(
                 "EnsureAssignable cannot compare uContract.AotSmoke.UnseenListBufferRecord",
                 "UnseenRecordHolder.Inner"
             ),
+#endif
             Expect.Ok
         );
     }
