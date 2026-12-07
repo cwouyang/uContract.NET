@@ -484,7 +484,8 @@ AOT](README.md#trimming-and-native-aot) in the README.
   property does not, as its getter may box a field afresh, and neither does a C# 14 `field` property
   with a getter written by hand). Case 3 was
   measured with unit tests that simulate a runtime without dynamic code on .NET 8 and .NET
-  10; no Native AOT build on .NET 9 or later was run. The library uses dynamic code
+  10; no smoke check covers case 3, although Native AOT builds on .NET 10 were run (win-x64 and
+  linux-x64, as of 2026-12-07). The library uses dynamic code
   (`MakeGenericMethod`) in one place, for struct elements, only where it is supported; its `IL3050` is
   suppressed there with a justification, and the smoke program's Native AOT publish reports no warning.
   Migrating: where a later element of an inline array may change, list the member that holds it as
@@ -576,8 +577,9 @@ AOT](README.md#trimming-and-native-aot) in the README.
   change; list the member as assignable. (3) Under Native AOT a struct that has no `Equals` written by
   hand, or a record class (whose `Equals` is compiler-generated), that nothing preserves cannot be
   looked into, so it is decided by its own `Equals`, also when it holds an inline array: on .NET 8 a
-  change in a later element passes (measured), on .NET 10 it throws `NotSupportedException` (not
-  measured); `[DynamicallyAccessedMembers]` on `T` does not preserve the types of its fields, so
+  change in a later element passes (measured), on .NET 10 it throws `NotSupportedException` (measured on
+  `net10.0` under Native AOT: smoke checks 169 and 176); `[DynamicallyAccessedMembers]` on `T` does
+  not preserve the types of its fields, so
   preserve the type with `[DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(S))]`, or list
   the member as assignable (neither way out was measured). (4) Without dynamic code, for a struct `T`,
   an inline array among the elements of a value-type sequence `T` holds by value
@@ -654,8 +656,8 @@ AOT](README.md#trimming-and-native-aot) in the README.
   `[InlineArray]` struct, also for equal values: as a member, an element, a boxed value, an `Old` copy,
   or inside a struct whose built-in `Equals` reaches it (a `record struct` or a tuple with an inline
   array, a struct that holds such a tuple, a struct whose `object` field holds an inline array). The
-  package has a `net8.0` and a `net10.0` assembly, and on .NET 10 the exception came from the runtime in both. An exception
-  thrown by an `Equals` written by hand still propagates (see the known limitations for a record under
+  package has a `net8.0` and a `net10.0` assembly; before this fix the exception came from the .NET 10
+  runtime, whichever assembly ran. An exception thrown by an `Equals` written by hand still propagates (see the known limitations for a record under
   a base record with a typed `Equals` written by hand) (#84; ADR-0022).
 
 ### Removed

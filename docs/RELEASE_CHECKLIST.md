@@ -54,13 +54,14 @@ dotnet pack src/uContract/uContract.csproj -c Release -o ./artifacts
       `README.md`, `icon.png`, `THIRD-PARTY-NOTICES.txt`; no test assemblies
 - [ ] `obj/Release/net8.0/uContract.sourcelink.json` and `obj/Release/net10.0/uContract.sourcelink.json`
       both exist (Source Link intact)
-- [ ] Smoke test: install the package into a fresh console project from a local feed, restoring
+- [ ] Smoke test: install the package into a fresh console project from a local feed, once for each
+      asset (`dotnet new console -f net8.0` and `dotnet new console -f net10.0`), restoring
       into a throwaway folder (`dotnet restore --packages <temp dir>`) so the local build does not
       stay in the global NuGet cache and mask the published package in step 6. With **no `DBC*`
-      variable set**, in a Debug and in a Release build of that project, a passing contract passes
+      variable set**, in a Debug and in a Release build of each project, a passing contract passes
       and `Contract.Require(() => false)` throws `PreconditionViolationException`; with `DBC=off`
       it does not throw. Confirm IntelliSense works
-- [ ] In the same project, `typeof(uContract.Contract).Assembly.GetName().Version` prints
+- [ ] In the same projects, `typeof(uContract.Contract).Assembly.GetName().Version` prints
       `{VERSION}.0` (confirms `<AssemblyVersion>` was updated with `<Version>`)
 
 ### 4. Pull Request, Merge, and Tag

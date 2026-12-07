@@ -344,8 +344,9 @@ execution decisions below (the SDK pin, the smoke on both targets, XFAIL for #85
 expectations, `tests/.editorconfig`) were approved by the maintainer on 2026-12-07.
 
 - **SDK and targets.** The build uses SDK 10. `global.json` names `"version": "10.0.403"` with
-  `"rollForward": "latestPatch"`. The pin is 10.0.403 because this machine had no newer 10.0.4xx
-  SDK; `latestPatch` never rolls down. CI's `setup-dotnet` resolves the 10.0.4xx channel, so the
+  `"rollForward": "latestPatch"`. The pin is 10.0.403 because the maintainer's development machine had only
+  10.0.403 among the 10.0.4xx SDKs (plan decision D1); `latestPatch` never rolls down. CI's
+  `setup-dotnet` resolves the 10.0.4xx channel, so the
   CI run used SDK 10.0.404. The library multi-targets `net8.0` and `net10.0` from 3.0.0
   ([ADR-0001](0001-target-framework.md), second Amendment). `net9.0` is not targeted.
 - **The Native AOT smoke runs on both targets in CI.** Reason: the `net8.0` assembly is what

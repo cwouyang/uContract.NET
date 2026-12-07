@@ -71,7 +71,7 @@ Then run `<output dir>/uContract.AotSmoke.exe --assert`, and again with `DBC_POS
 
 A restore that fails with NU1901-NU1904 reports an advisory on a package that the build uses. Do not hide it with `WarningsNotAsErrors`, which stops the restore failing on every advisory of that code, for every package.
 
-**The 8.0 Native AOT pack.** SDK 10 maps the `net8.0` Native AOT build to the 8.0 ILCompiler pack, which can carry an advisory that no SDK update removes. If it fails the restore, add one `NuGetAuditSuppress` item per advisory, in `tests/uContract.AotSmoke/uContract.AotSmoke.csproj` only, as issue #82 describes. Copy the URL exactly as the message prints it, and name the advisory in a comment:
+**The 8.0 Native AOT pack.** SDK 10 maps the `net8.0` Native AOT build to the 8.0 ILCompiler pack, which can carry an advisory that a newer SDK alone may not remove. If it fails the restore, add one `NuGetAuditSuppress` item per advisory, in `tests/uContract.AotSmoke/uContract.AotSmoke.csproj` only, as issue #82 describes. Copy the URL exactly as the message prints it, and name the advisory in a comment:
 
 ```xml
 <ItemGroup>
