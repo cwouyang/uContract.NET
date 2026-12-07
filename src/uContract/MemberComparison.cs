@@ -173,17 +173,21 @@ internal static class MemberComparison
                 && !IsOverriddenByAnother(p, properties)
             ),
         ];
-        List<MemberAccessor> members = comparedProperties
-            .Select(p => new MemberAccessor(p, ExistingGetter(p)) { BackingField = BackingFieldOf(p, fields) })
-            .Concat(fields.Select(f => new MemberAccessor(f)))
-            .ToList();
+        List<MemberAccessor> members =
+        [
+            .. comparedProperties
+                .Select(p => new MemberAccessor(p, ExistingGetter(p)) { BackingField = BackingFieldOf(p, fields) })
+                .Concat(fields.Select(f => new MemberAccessor(f))),
+        ];
 
         // GetFields does not return the private fields declared on a base class; they are added after the
         // members above, which decide the "no members visible" rule together with the private fields declared
         // on privateFieldsUpTo: [DynamicallyAccessedMembers] on T preserves those under Native AOT.
         int ownMemberCount = members.Count;
-        List<FieldInfo> baseClassPrivateFields = BaseClassPrivateFields(type, comparedProperties, privateFieldsUpTo)
-            .ToList();
+        List<FieldInfo> baseClassPrivateFields =
+        [
+            .. BaseClassPrivateFields(type, comparedProperties, privateFieldsUpTo),
+        ];
         ownMemberCount += baseClassPrivateFields.Count(f => f.DeclaringType == privateFieldsUpTo);
         members.AddRange(baseClassPrivateFields.Select(f => new MemberAccessor(f)));
 
@@ -200,19 +204,16 @@ internal static class MemberComparison
     // MemberAccessor.IsReferenceTypedField).
     private static FieldInfo? BackingFieldOf(PropertyInfo property, FieldInfo[] fields)
     {
-        if (property.GetMethod?.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false) != true)
-        {
-            return null;
-        }
-
-        return Array.Find(
-            fields,
-            field =>
-                field.DeclaringType == property.DeclaringType
-                && SourceName(field.Name) is var name
-                && !string.Equals(name, field.Name, StringComparison.Ordinal)
-                && string.Equals(name, property.Name, StringComparison.Ordinal)
-        );
+        return property.GetMethod?.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false) != true
+            ? null
+            : Array.Find(
+                fields,
+                field =>
+                    field.DeclaringType == property.DeclaringType
+                    && SourceName(field.Name) is var name
+                    && !string.Equals(name, field.Name, StringComparison.Ordinal)
+                    && string.Equals(name, property.Name, StringComparison.Ordinal)
+            );
     }
 
     // Members of one raw name (ordinal), counted after the declarations of one virtual property are merged,
@@ -360,22 +361,16 @@ internal static class MemberComparison
     private static SequenceRule CreateSequenceRule(Type type)
     {
         bool hasFrameworkClass = HasFrameworkClassBelowObject(type);
-        if (!hasFrameworkClass && IsCompilerGeneratedSequence(type))
-        {
-            return new SequenceRule(HasFrameworkClass: false, Array.Empty<MemberAccessor>())
+        return !hasFrameworkClass && IsCompilerGeneratedSequence(type)
+            ? new SequenceRule(HasFrameworkClass: false, []) { IsCompilerGenerated = true }
+            : new SequenceRule(
+                hasFrameworkClass,
+                GetOrCacheMetadata(type).Members.Where(m => !IsFrameworkClass(m.DeclaringType)).ToList().AsReadOnly()
+            )
             {
-                IsCompilerGenerated = true,
+                IsCollection = IsCollection(type),
+                DeclaresByRefLikeProperty = DeclaresByRefLikeProperty(type),
             };
-        }
-
-        return new SequenceRule(
-            hasFrameworkClass,
-            GetOrCacheMetadata(type).Members.Where(m => !IsFrameworkClass(m.DeclaringType)).ToList().AsReadOnly()
-        )
-        {
-            IsCollection = IsCollection(type),
-            DeclaresByRefLikeProperty = DeclaresByRefLikeProperty(type),
-        };
     }
 
     // A property of a byref-like type (see ByRefLikeProperties) declared on a type that is not a framework class.
@@ -485,21 +480,18 @@ internal static class MemberComparison
     private static bool BacksAComparedProperty(FieldInfo field, Type baseType, PropertyInfo[] comparedProperties)
     {
         string name = SourceName(field.Name);
-        if (string.Equals(name, field.Name, StringComparison.Ordinal))
-        {
-            return false;
-        }
-
-        return baseType
-            .GetProperties(
-                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly
-            )
-            .Any(declared =>
-                string.Equals(declared.Name, name, StringComparison.Ordinal)
-                && comparedProperties.Any(compared =>
-                    string.Equals(compared.Name, name, StringComparison.Ordinal) && IsOrOverrides(compared, declared)
+        return !string.Equals(name, field.Name, StringComparison.Ordinal)
+            && baseType
+                .GetProperties(
+                    BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly
                 )
-            );
+                .Any(declared =>
+                    string.Equals(declared.Name, name, StringComparison.Ordinal)
+                    && comparedProperties.Any(compared =>
+                        string.Equals(compared.Name, name, StringComparison.Ordinal)
+                        && IsOrOverrides(compared, declared)
+                    )
+                );
     }
 
     // Through a derived type, reflection reports an override as declared on that type, so the declaring type
@@ -636,21 +628,18 @@ internal static class MemberComparison
             $"EnsureAssignable cannot compare {hidden.Type} (reached through '{path}'): "
             + WhatIsVisible(hidden.OnlyByRefLikePropertiesVisible)
             + "Their Equals reports them unequal (without an Equals override this only means they are different instances), and their members cannot be listed. ";
-        if (!CSharpTypeName.CanBeWritten(hidden.Type))
-        {
-            return new InvalidOperationException(cannotList + WaysOutForAnUnnamedType(hidden.Type, listAsAssignable));
-        }
-
-        return new InvalidOperationException(
-            cannotList
-                + "Ways out: "
-                + OverrideEqualsWayOut(hidden.OnlyByRefLikePropertiesVisible)
-                + listAsAssignable
-                + PreserveWhat(hidden.OnlyByRefLikePropertiesVisible)
-                + ", preserve them, for example with "
-                + $"[DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof({CSharpTypeName.Of(hidden.Type)}))] on a method that runs{CSharpTypeName.WhereItCanBeWritten(hidden.Type)}; "
-                + "or set DBC_POST=off (disables all postcondition checks)."
-        );
+        return !CSharpTypeName.CanBeWritten(hidden.Type)
+            ? new InvalidOperationException(cannotList + WaysOutForAnUnnamedType(hidden.Type, listAsAssignable))
+            : new InvalidOperationException(
+                cannotList
+                    + "Ways out: "
+                    + OverrideEqualsWayOut(hidden.OnlyByRefLikePropertiesVisible)
+                    + listAsAssignable
+                    + PreserveWhat(hidden.OnlyByRefLikePropertiesVisible)
+                    + ", preserve them, for example with "
+                    + $"[DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof({CSharpTypeName.Of(hidden.Type)}))] on a method that runs{CSharpTypeName.WhereItCanBeWritten(hidden.Type)}; "
+                    + "or set DBC_POST=off (disables all postcondition checks)."
+            );
     }
 
     // The comparison of a nullable value type, of a FrozenSet<T> or a FrozenDictionary<TKey, TValue>, or of an
@@ -672,20 +661,17 @@ internal static class MemberComparison
             $"EnsureAssignable cannot compare {hidden.Type} (reached through '{path}'): "
             + WhatIsVisible(hidden.OnlyByRefLikePropertiesVisible)
             + "Their Equals reports them unequal (without an Equals override this only means they are different instances), and their members cannot be listed. ";
-        if (!CSharpTypeName.CanBeWritten(hidden.Type))
-        {
-            return new InvalidOperationException(cannotList + WaysOutForAnUnnamedType(hidden.Type));
-        }
-
-        return new InvalidOperationException(
-            cannotList
-                + "Ways out: "
-                + OverrideEqualsWayOut(hidden.OnlyByRefLikePropertiesVisible)
-                + PreserveWhat(hidden.OnlyByRefLikePropertiesVisible)
-                + ", preserve them, for example with "
-                + $"[DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof({CSharpTypeName.Of(hidden.Type)}))] on a method that runs{CSharpTypeName.WhereItCanBeWritten(hidden.Type)}; "
-                + "or set DBC_POST=off (disables all postcondition checks)."
-        );
+        return !CSharpTypeName.CanBeWritten(hidden.Type)
+            ? new InvalidOperationException(cannotList + WaysOutForAnUnnamedType(hidden.Type))
+            : new InvalidOperationException(
+                cannotList
+                    + "Ways out: "
+                    + OverrideEqualsWayOut(hidden.OnlyByRefLikePropertiesVisible)
+                    + PreserveWhat(hidden.OnlyByRefLikePropertiesVisible)
+                    + ", preserve them, for example with "
+                    + $"[DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof({CSharpTypeName.Of(hidden.Type)}))] on a method that runs{CSharpTypeName.WhereItCanBeWritten(hidden.Type)}; "
+                    + "or set DBC_POST=off (disables all postcondition checks)."
+            );
     }
 
     // The "cannot compare" exception for an inline array, reached through path, whose elements were left uncompared
@@ -697,17 +683,12 @@ internal static class MemberComparison
         string firstWayOut = ""
     )
     {
-        if (hidden.ElementsNeedDynamicCode is { } elementType)
-        {
-            return CannotReadStructElements(hidden.Type, elementType, path, firstWayOut);
-        }
-
-        if (hidden.ElementsNotCopied is { } notCopied)
-        {
-            return CannotCompareUncopiedElements(hidden.Type, notCopied, path, firstWayOut);
-        }
-
-        return hidden.ElementFieldHidden ? CannotReadHiddenElements(hidden.Type, path, firstWayOut) : null;
+        return hidden.ElementsNeedDynamicCode is { } elementType
+                ? CannotReadStructElements(hidden.Type, elementType, path, firstWayOut)
+            : hidden.ElementsNotCopied is { } notCopied
+                ? CannotCompareUncopiedElements(hidden.Type, notCopied, path, firstWayOut)
+            : hidden.ElementFieldHidden ? CannotReadHiddenElements(hidden.Type, path, firstWayOut)
+            : null;
     }
 
     // The comparison met an inline array of struct elements, reached through path, that this runtime reads only with
@@ -742,20 +723,17 @@ internal static class MemberComparison
             $"EnsureAssignable cannot compare {inlineArrayType} (reached through '{path}'): it is an inline array whose "
             + "element field is not visible to reflection under Native AOT, so its element type is unknown and its "
             + "elements cannot be read. ";
-        if (!CSharpTypeName.CanBeWritten(inlineArrayType))
-        {
-            return new InvalidOperationException(cannotRead + WaysOutForAnUnnamedType(inlineArrayType, firstWayOut));
-        }
-
-        return new InvalidOperationException(
-            cannotRead
-                + "Ways out: "
-                + firstWayOut
-                + "preserve it, for example with "
-                + $"[DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof({CSharpTypeName.Of(inlineArrayType)}))] on a method that runs{CSharpTypeName.WhereItCanBeWritten(inlineArrayType)} "
-                + "(if its elements are structs, the .NET 8 runtime still cannot read them without dynamic code); "
-                + "or set DBC_POST=off (disables all postcondition checks)."
-        );
+        return !CSharpTypeName.CanBeWritten(inlineArrayType)
+            ? new InvalidOperationException(cannotRead + WaysOutForAnUnnamedType(inlineArrayType, firstWayOut))
+            : new InvalidOperationException(
+                cannotRead
+                    + "Ways out: "
+                    + firstWayOut
+                    + "preserve it, for example with "
+                    + $"[DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof({CSharpTypeName.Of(inlineArrayType)}))] on a method that runs{CSharpTypeName.WhereItCanBeWritten(inlineArrayType)} "
+                    + "(if its elements are structs, the .NET 8 runtime still cannot read them without dynamic code); "
+                    + "or set DBC_POST=off (disables all postcondition checks)."
+            );
     }
 
     // The comparison met an inline array of struct elements, reached through path, that the Old copy being compared
@@ -803,13 +781,11 @@ internal static class MemberComparison
     // dynamic code is supported.
     internal static bool ShowsNoDeclaredMember(Type type)
     {
-        if (RuntimeFacts.IsDynamicCodeSupported)
-        {
-            return false;
-        }
-
-        return RuntimeFacts.ShowsNoDeclaredMemberOverride?.Invoke(type)
-            ?? NoDeclaredMemberCache.GetOrAdd(type, ListsNoDeclaredMember);
+        return !RuntimeFacts.IsDynamicCodeSupported
+            && (
+                RuntimeFacts.ShowsNoDeclaredMemberOverride?.Invoke(type)
+                ?? NoDeclaredMemberCache.GetOrAdd(type, ListsNoDeclaredMember)
+            );
     }
 
     [UnconditionalSuppressMessage(
@@ -1018,12 +994,9 @@ internal static class MemberComparison
         // same rank, and the same length and lower bound in every dimension. An array of pointers or of
         // function pointers that has elements is the exception: it is decided without walking a pair of
         // elements (see StartSequences).
-        if (actualType.IsValueType && actualType == expectedType)
-        {
-            return StartValues(actual, expected, actualType, context, out equal);
-        }
-
-        return StartReferences(actual, expected, context, out equal);
+        return actualType.IsValueType && actualType == expectedType
+            ? StartValues(actual, expected, actualType, context, out equal)
+            : StartReferences(actual, expected, context, out equal);
     }
 
     // A pair of objects already found equal or different in this call is not walked again, and a pair
@@ -1053,12 +1026,11 @@ internal static class MemberComparison
         }
 
         ComparisonContext.Frame frame = context.Enter(pair);
-        bool equalWithoutWalk = false;
         Walk? walk =
             actual is IEnumerable actualEnum
             && expected is IEnumerable expectedEnum
             && (actual.GetType() != expected.GetType() || GetSequenceRule(actual.GetType()).IsComparedByElements)
-                ? StartSequencesOfSeenClasses(actualEnum, expectedEnum, context, out equalWithoutWalk)
+                ? StartSequencesOfSeenClasses(actualEnum, expectedEnum, context, out bool equalWithoutWalk)
                 : StartMembers(actual, expected, context, out equalWithoutWalk);
 
         // No walk means the pair was decided (different, equal by Equals, or not comparable) before any of its contents.
@@ -1227,15 +1199,11 @@ internal static class MemberComparison
 
         // Two sequences of different runtime types: one that cannot be enumerated (a default
         // ImmutableArray<T>) is reported as changed rather than letting its exception escape.
-        if (actual.GetType() != expected.GetType())
-        {
-            return
-                TryEnumerate(actual, out object?[]? actualItems) && TryEnumerate(expected, out object?[]? expectedItems)
+        return actual.GetType() != expected.GetType()
+            ? TryEnumerate(actual, out object?[]? actualItems) && TryEnumerate(expected, out object?[]? expectedItems)
                 ? new CollectionWalk(actualItems, expectedItems)
-                : null;
-        }
-
-        return new CollectionWalk(actual.Cast<object?>().ToArray(), expected.Cast<object?>().ToArray());
+                : null
+            : (Walk)new CollectionWalk([.. actual.Cast<object?>()], [.. expected.Cast<object?>()]);
     }
 
     // A value type decides equality first; when it says "unequal", its elements (for ArraySegment<T> or
@@ -1659,22 +1627,14 @@ internal static class MemberComparison
             {
                 Func<object?, bool> equals = b.Equals;
                 Type? declaring = equals.Method.DeclaringType;
-                if (declaring is null || declaring == typeof(object))
-                {
-                    return ClassEquals.NotFollowed;
-                }
-
-                if (declaring.IsGenericType && TupleDefinitions.Contains(declaring.GetGenericTypeDefinition()))
-                {
-                    return ClassEquals.Tuple;
-                }
-
-                return
-                    (
+                return declaring is null || declaring == typeof(object) ? ClassEquals.NotFollowed
+                    : declaring.IsGenericType && TupleDefinitions.Contains(declaring.GetGenericTypeDefinition())
+                        ? ClassEquals.Tuple
+                    : (
                         equals.Method.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false)
                         || CSharpTypeName.IsAnonymousType(declaring)
                     ) && !GetOrCacheMetadata(declaring).HasHandWrittenTypedEquals
-                    ? ClassEquals.CompilerGenerated
+                        ? ClassEquals.CompilerGenerated
                     : ClassEquals.NotFollowed;
             },
             box
@@ -1722,13 +1682,8 @@ internal static class MemberComparison
     private static Route RouteOf(Type fieldType)
     {
         Type declared = Nullable.GetUnderlyingType(fieldType) ?? fieldType;
-        if (IsInlineArray(declared))
-        {
-            return Route.InlineArray;
-        }
-
-        if (
-            declared == typeof(object)
+        return IsInlineArray(declared) ? Route.InlineArray
+            : declared == typeof(object)
             || declared == typeof(ValueType)
             || declared.IsInterface
             || (
@@ -1739,17 +1694,12 @@ internal static class MemberComparison
                 && !declared.IsArray
                 && !typeof(Delegate).IsAssignableFrom(declared)
             )
-        )
-        {
-            return Route.RunTime;
-        }
-
-        return
-            declared.IsValueType
+                ? Route.RunTime
+            : declared.IsValueType
             && !declared.IsPrimitive
             && !declared.IsEnum
             && !ValueRoutesCache.GetOrAdd(declared, CreateValueRoutes).IsEmpty
-            ? Route.Nested
+                ? Route.Nested
             : Route.None;
     }
 
@@ -1862,27 +1812,12 @@ internal static class MemberComparison
         }
 
         Type bitsType = elementType.IsEnum ? elementType.GetEnumUnderlyingType() : elementType;
-        if (bitsType == typeof(bool) || bitsType == typeof(byte) || bitsType == typeof(sbyte))
-        {
-            return InPlace.Bits8;
-        }
-
-        if (bitsType == typeof(char) || bitsType == typeof(short) || bitsType == typeof(ushort))
-        {
-            return InPlace.Bits16;
-        }
-
-        if (bitsType == typeof(int) || bitsType == typeof(uint))
-        {
-            return InPlace.Bits32;
-        }
-
-        if (bitsType == typeof(long) || bitsType == typeof(ulong))
-        {
-            return InPlace.Bits64;
-        }
-
-        return bitsType == typeof(nint) || bitsType == typeof(nuint) ? InPlace.NativeBits : InPlace.No;
+        return bitsType == typeof(bool) || bitsType == typeof(byte) || bitsType == typeof(sbyte) ? InPlace.Bits8
+            : bitsType == typeof(char) || bitsType == typeof(short) || bitsType == typeof(ushort) ? InPlace.Bits16
+            : bitsType == typeof(int) || bitsType == typeof(uint) ? InPlace.Bits32
+            : bitsType == typeof(long) || bitsType == typeof(ulong) ? InPlace.Bits64
+            : bitsType == typeof(nint) || bitsType == typeof(nuint) ? InPlace.NativeBits
+            : InPlace.No;
     }
 
     // The memory at each reference is read as length elements of T, which is in bounds only when T has the
@@ -1911,7 +1846,7 @@ internal static class MemberComparison
     {
         try
         {
-            items = sequence.Cast<object?>().ToArray();
+            items = [.. sequence.Cast<object?>()];
             return true;
         }
         catch (InvalidOperationException)
@@ -1988,18 +1923,14 @@ internal static class MemberComparison
         }
 
         Type arrayType = actualArray.GetType();
-        if (arrayType != expectedArray.GetType())
-        {
-            return false;
-        }
-
-        return TryCompareInPlace(
-            arrayType.GetElementType()!,
-            ref MemoryMarshal.GetArrayDataReference(actualArray),
-            ref MemoryMarshal.GetArrayDataReference(expectedArray),
-            actualArray.Length,
-            out equal
-        );
+        return arrayType == expectedArray.GetType()
+            && TryCompareInPlace(
+                arrayType.GetElementType()!,
+                ref MemoryMarshal.GetArrayDataReference(actualArray),
+                ref MemoryMarshal.GetArrayDataReference(expectedArray),
+                actualArray.Length,
+                out equal
+            );
     }
 
     private static bool AreSequencesComparedByElementsOnly(object actual, object expected)

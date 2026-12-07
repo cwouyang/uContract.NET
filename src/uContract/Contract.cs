@@ -485,12 +485,7 @@ public static class Contract
             Entered.Value = true;
 
             T obj = supplier();
-            if (obj is null)
-            {
-                return default!;
-            }
-
-            return DeepCopier.Copy(obj);
+            return obj is null ? default! : DeepCopier.Copy(obj);
         }
         finally
         {
@@ -1024,12 +1019,9 @@ public static class Contract
                     || _MeetsImmutableCollectionCondition(collectionType, byFullName: true)
                 );
 
-            if (!typePasses)
-            {
-                throw new PostconditionViolationException("Ensure resultingCollection is an immutable collection");
-            }
-
-            return collection;
+            return typePasses
+                ? collection
+                : throw new PostconditionViolationException("Ensure resultingCollection is an immutable collection");
         }
         finally
         {
@@ -1641,22 +1633,15 @@ public static class Contract
     {
         bool actualIsNull = actual is null;
         bool expectedIsNull = expected is null;
-        if (!actualIsNull && !expectedIsNull)
-        {
-            return false;
-        }
-
-        if (actualIsNull && expectedIsNull)
-        {
-            return true;
-        }
-
-        throw new PostconditionViolationException(
-            expectedIsNull
-                ? "expected is null and actual is not. If expected came from Contract.Old, null can also mean "
-                    + "that no snapshot was taken: Old returns default while another contract check is running."
-                : "actual is null and expected is not."
-        );
+        // Neither null: false. Both null: true. Exactly one null: a violation.
+        return actualIsNull != expectedIsNull
+            ? throw new PostconditionViolationException(
+                expectedIsNull
+                    ? "expected is null and actual is not. If expected came from Contract.Old, null can also mean "
+                        + "that no snapshot was taken: Old returns default while another contract check is running."
+                    : "actual is null and expected is not."
+            )
+            : actualIsNull;
     }
 
     private static InvalidOperationException _CannotCompareOneSharedInstance(Type runtimeType, string shared)
@@ -1723,12 +1708,9 @@ public static class Contract
 
         if (actualType != expectedType)
         {
-            if (actual is IEnumerable and not string && expected is IEnumerable and not string)
-            {
-                return false;
-            }
-
-            throw _DifferentRuntimeTypes(actualType, expectedType, declaredType);
+            return actual is IEnumerable and not string && expected is IEnumerable and not string
+                ? false
+                : throw _DifferentRuntimeTypes(actualType, expectedType, declaredType);
         }
 
         // A boxed pointer is shared, but compared by address, as a member of it is (see MemberComparison.Start).
@@ -1744,16 +1726,13 @@ public static class Contract
 
         // One instance on both sides keeps the path it had before the runtime type decided: step 4 reported it
         // when its state can change, and otherwise it is compared by the members of T.
-        if (ReferenceEquals(actual, expected))
-        {
-            return false;
-        }
-
-        throw new PostconditionViolationException(
-            $"actual and expected are different instances of {actualType}, which is compared by reference: "
-                + "its state is not compared, and assignable patterns do not apply. To check its state, use "
-                + "Contract.Ensure."
-        );
+        return ReferenceEquals(actual, expected)
+            ? false
+            : throw new PostconditionViolationException(
+                $"actual and expected are different instances of {actualType}, which is compared by reference: "
+                    + "its state is not compared, and assignable patterns do not apply. To check its state, use "
+                    + "Contract.Ensure."
+            );
     }
 
     // Returns true when the two values are sequences of different runtime types: they are compared by their
@@ -1981,17 +1960,9 @@ public static class Contract
     {
         Type actualType = actual.GetType();
         Type expectedType = expected.GetType();
-        if (_KeepsTheDeclaredType(actualType) || _KeepsTheDeclaredType(expectedType))
-        {
-            return declaredType;
-        }
-
-        if (actualType != expectedType)
-        {
-            throw _DifferentRuntimeTypes(actualType, expectedType, declaredType);
-        }
-
-        return actualType;
+        return _KeepsTheDeclaredType(actualType) || _KeepsTheDeclaredType(expectedType) ? declaredType
+            : actualType != expectedType ? throw _DifferentRuntimeTypes(actualType, expectedType, declaredType)
+            : actualType;
     }
 
     // A frozen collection is named by its public type, not by its internal runtime type.
@@ -2063,52 +2034,43 @@ public static class Contract
         bool listsByRefLikeProperty = MemberComparison.ListsByRefLikeProperty(comparedType);
         if (comparedType == declaredType)
         {
-            if (listsByRefLikeProperty)
-            {
-                return new InvalidOperationException(
+            return listsByRefLikeProperty
+                ? new InvalidOperationException(
                     $"EnsureAssignable cannot compare {comparedType}: "
                         + MemberComparison.WhatIsVisible(onlyByRefLikePropertiesVisible: true)
                         + "Ways out: "
                         + CheckWithEnsure
                         + "or set DBC_POST=off (disables all postcondition checks)."
+                )
+                : new InvalidOperationException(
+                    $"EnsureAssignable cannot compare {comparedType}: no properties or fields are visible to reflection "
+                        + "under Native AOT. If the type has members, the generic argument passed to EnsureAssignable "
+                        + "is missing its [DynamicallyAccessedMembers] annotation; otherwise set DBC_POST=off "
+                        + "(disables all postcondition checks)."
                 );
-            }
-
-            return new InvalidOperationException(
-                $"EnsureAssignable cannot compare {comparedType}: no properties or fields are visible to reflection "
-                    + "under Native AOT. If the type has members, the generic argument passed to EnsureAssignable "
-                    + "is missing its [DynamicallyAccessedMembers] annotation; otherwise set DBC_POST=off "
-                    + "(disables all postcondition checks)."
-            );
         }
 
         string cannotSee =
             $"EnsureAssignable cannot compare {comparedType}, the runtime type of the values (T is {declaredType}): "
             + MemberComparison.WhatIsVisible(listsByRefLikeProperty);
-        if (!CSharpTypeName.CanBeWritten(comparedType))
-        {
-            return new InvalidOperationException(cannotSee + MemberComparison.WaysOutForAnUnnamedType(comparedType));
-        }
-
-        if (listsByRefLikeProperty)
-        {
-            return new InvalidOperationException(
+        return !CSharpTypeName.CanBeWritten(comparedType)
+                ? new InvalidOperationException(cannotSee + MemberComparison.WaysOutForAnUnnamedType(comparedType))
+            : listsByRefLikeProperty
+                ? new InvalidOperationException(
+                    cannotSee
+                        + "Ways out: if the type has fields, either preserve them, for example with "
+                        + $"[DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof({CSharpTypeName.Of(comparedType)}))] on a method that runs{CSharpTypeName.WhereItCanBeWritten(comparedType)}, or pass the values as that type, which preserves them; "
+                        + "otherwise "
+                        + CheckWithEnsure
+                        + "or set DBC_POST=off (disables all postcondition checks)."
+                )
+            : new InvalidOperationException(
                 cannotSee
-                    + "Ways out: if the type has fields, either preserve them, for example with "
-                    + $"[DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof({CSharpTypeName.Of(comparedType)}))] on a method that runs{CSharpTypeName.WhereItCanBeWritten(comparedType)}, or pass the values as that type, which preserves them; "
-                    + "otherwise "
-                    + CheckWithEnsure
-                    + "or set DBC_POST=off (disables all postcondition checks)."
+                    + "If the type has members, "
+                    + "preserve them, for example with [DynamicDependency(DynamicallyAccessedMemberTypes.All, "
+                    + $"typeof({CSharpTypeName.Of(comparedType)}))] on a method that runs{CSharpTypeName.WhereItCanBeWritten(comparedType)}, or pass the values as that type; "
+                    + "otherwise set DBC_POST=off (disables all postcondition checks)."
             );
-        }
-
-        return new InvalidOperationException(
-            cannotSee
-                + "If the type has members, "
-                + "preserve them, for example with [DynamicDependency(DynamicallyAccessedMemberTypes.All, "
-                + $"typeof({CSharpTypeName.Of(comparedType)}))] on a method that runs{CSharpTypeName.WhereItCanBeWritten(comparedType)}, or pass the values as that type; "
-                + "otherwise set DBC_POST=off (disables all postcondition checks)."
-        );
     }
 
     // Under Native AOT a runtime type other than T that nothing preserves shows no declared member, and comparing
@@ -2149,17 +2111,14 @@ public static class Contract
             $"EnsureAssignable cannot compare {runtimeType}, the runtime type of {whose} (T is {declaredType}): "
             + "under Native AOT it shows no declared member to reflection, as a type that nothing preserves does, so "
             + "its members cannot be listed. ";
-        if (!CSharpTypeName.CanBeWritten(runtimeType))
-        {
-            return new InvalidOperationException(cannotList + MemberComparison.WaysOutForAnUnnamedType(runtimeType));
-        }
-
-        return new InvalidOperationException(
-            cannotList
-                + "Preserve it with "
-                + $"[DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof({CSharpTypeName.Of(runtimeType)}))] on a method "
-                + $"that runs{CSharpTypeName.WhereItCanBeWritten(runtimeType)}{passAsIt}; otherwise set DBC_POST=off (disables all postcondition checks)."
-        );
+        return !CSharpTypeName.CanBeWritten(runtimeType)
+            ? new InvalidOperationException(cannotList + MemberComparison.WaysOutForAnUnnamedType(runtimeType))
+            : new InvalidOperationException(
+                cannotList
+                    + "Preserve it with "
+                    + $"[DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof({CSharpTypeName.Of(runtimeType)}))] on a method "
+                    + $"that runs{CSharpTypeName.WhereItCanBeWritten(runtimeType)}{passAsIt}; otherwise set DBC_POST=off (disables all postcondition checks)."
+            );
     }
 
     // The members the top level is compared by: those of comparedType, and, when T is an interface other than

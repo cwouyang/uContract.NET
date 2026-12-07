@@ -277,19 +277,16 @@ internal static class DeepCopier
         }
 
         // A primitive declares a field of its own type (Int32.m_value), so it would never end.
-        if (type.IsPrimitive || type.IsEnum)
-        {
-            return false;
-        }
-
-        return HoldsReferencesCache.GetOrAdd(
-            type,
-            static valueType =>
-                Array.Exists(
-                    valueType.GetFields(DeclaredInstanceFields),
-                    field => field.FieldType != valueType && HoldsReferences(field.FieldType)
-                )
-        );
+        return !type.IsPrimitive
+            && !type.IsEnum
+            && HoldsReferencesCache.GetOrAdd(
+                type,
+                static valueType =>
+                    Array.Exists(
+                        valueType.GetFields(DeclaredInstanceFields),
+                        field => field.FieldType != valueType && HoldsReferences(field.FieldType)
+                    )
+            );
     }
 
     // Pointer, function-pointer, IntPtr/UIntPtr fields and fixed buffers stay bitwise.
