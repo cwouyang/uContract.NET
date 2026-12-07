@@ -350,7 +350,7 @@ internal sealed class TaggedDerived : TaggedBase;
 
 internal sealed class FrozenHolder
 {
-    public FrozenSet<string> Codes = FrozenSet<string>.Empty;
+    public FrozenSet<string> Codes = Enumerable.Empty<string>().ToFrozenSet();
 }
 
 internal sealed class FrozenDictionaryHolder
@@ -361,7 +361,7 @@ internal sealed class FrozenDictionaryHolder
 // The elements are of a hidden type: under Native AOT they cannot be compared member by member.
 internal sealed class FrozenLeavesHolder
 {
-    public FrozenSet<HiddenLeaf> Leaves = FrozenSet<HiddenLeaf>.Empty;
+    public FrozenSet<HiddenLeaf> Leaves = Enumerable.Empty<HiddenLeaf>().ToFrozenSet();
 }
 
 // The values are of a hidden type: under Native AOT they cannot be compared member by member.
@@ -735,7 +735,7 @@ internal sealed class EmptySpanSource
         "CA1822:Mark members as static",
         Justification = "An instance property is what EnsureAssignable lists."
     )]
-    public ReadOnlySpan<byte> Bytes => ReadOnlySpan<byte>.Empty;
+    public ReadOnlySpan<byte> Bytes => [];
 }
 
 // Passed as T. Holds an Encoding, whose Preamble is a ReadOnlySpan<byte>.
@@ -765,7 +765,7 @@ internal sealed class SpanStateHolder
 }
 
 // A ref struct of this program: a byref-like type that is neither Span<T> nor ReadOnlySpan<T>.
-internal ref struct WindowView
+internal readonly ref struct WindowView
 {
     public int Start { get; init; }
 }
@@ -1068,22 +1068,11 @@ public static class Program
                 expect.ExpectedValue is not null ? $"value {expect.ExpectedValue}"
                 : expect.ExpectDefault ? "default value"
                 : "no exception";
-            if (thrown is not null)
-            {
-                got = thrown.GetType().Name;
-            }
-            else if (expect.ExpectedValue is not null)
-            {
-                got = $"value {rendered}";
-            }
-            else if (expect.ExpectDefault)
-            {
-                got = isDefault ? "default value" : $"value {value}";
-            }
-            else
-            {
-                got = "no exception";
-            }
+            got =
+                thrown is not null ? thrown.GetType().Name
+                : expect.ExpectedValue is not null ? $"value {rendered}"
+                : expect.ExpectDefault ? (isDefault ? "default value" : $"value {value}")
+                : "no exception";
 
             pass =
                 thrown is null
@@ -2035,9 +2024,9 @@ public static class Program
             "EnsureAssignable<HiddenLeaf[]> elements with hidden members",
             static () =>
                 NoResult(static () =>
-                    Contract.EnsureAssignable(
-                        new[] { new HiddenLeaf { Value = 1 } },
-                        new[] { new HiddenLeaf { Value = 1 } }
+                    Contract.EnsureAssignable<HiddenLeaf[]>(
+                        [new HiddenLeaf { Value = 1 }],
+                        [new HiddenLeaf { Value = 1 }]
                     )
                 ),
             Expect.Throws<InvalidOperationException>(
@@ -3985,19 +3974,18 @@ public static class Program
         }
         catch (PostconditionViolationException ex)
         {
-            if (!ex.Description.StartsWith(Header, StringComparison.Ordinal))
-            {
-                return ex.Description;
-            }
-
-            return string.Join(
-                '|',
-                ex.Description[Header.Length..]
-                    .Split('\n')
-                    .Select(static entry =>
-                        entry.StartsWith(EntryPrefix, StringComparison.Ordinal) ? entry[EntryPrefix.Length..] : entry
-                    )
-            );
+            return !ex.Description.StartsWith(Header, StringComparison.Ordinal)
+                ? ex.Description
+                : string.Join(
+                    '|',
+                    ex.Description[Header.Length..]
+                        .Split('\n')
+                        .Select(static entry =>
+                            entry.StartsWith(EntryPrefix, StringComparison.Ordinal)
+                                ? entry[EntryPrefix.Length..]
+                                : entry
+                        )
+                );
         }
     }
 
@@ -4255,7 +4243,7 @@ public static class Program
         // Two instances, not Old: how Old copies a type whose fields are hidden is not what is measured here.
         SpanStateHolder original = new() { State = new PropertiesOnlySpanState(1, 2) };
         SpanStateHolder expected = new() { State = new PropertiesOnlySpanState(1, 2) };
-        original.State.Replace(9);
+        original.State.Replace([9]);
         string outcome = ByRefLikeOutcomeOf(() => Contract.EnsureAssignable(original, expected));
         return $"{ListingOf(original.State, "Bytes")}|{outcome}";
     }
