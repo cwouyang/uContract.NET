@@ -338,7 +338,10 @@ from "先 C，再遷移到 .NET 10 (Recommended)", "只做 C" and "加上 D（�
 
 The decision of this ADR is unchanged. This Amendment records what became of the plans in the
 2026-11-09 Amendment; that Amendment is kept as written. The work is
-[PR #96](https://github.com/cwouyang/uContract.NET/pull/96); the decisions below are the maintainer's, of 2026-12-07.
+[PR #96](https://github.com/cwouyang/uContract.NET/pull/96). The move to SDK 10 and the
+`net8.0`/`net10.0` library were decided on 2026-11-09; the implementation design and the
+execution decisions below (the SDK pin, the smoke on both targets, XFAIL for #85, the per-target
+expectations, `tests/.editorconfig`) were approved by the maintainer on 2026-12-07.
 
 - **SDK and targets.** The build uses SDK 10. `global.json` names `"version": "10.0.403"` with
   `"rollForward": "latestPatch"`. The pin is 10.0.403 because this machine had no newer 10.0.4xx
@@ -353,10 +356,11 @@ The decision of this ADR is unchanged. This Amendment records what became of the
   the measurements are in [ADR-0021](0021-postconditions-under-trimming-and-aot.md) (fourteenth
   Amendment).
 - **The 8.0 advisory fallback stays.** The `net8.0` smoke publishes with the frozen 8.0 Native AOT
-  pack, so it keeps the exposure to the 8.0 advisories, and the `NuGetAuditSuppress` items (one per
-  advisory, in the smoke project only) stay. Their removal condition changes from "when the move to
-  SDK 10 and the `net10.0` smoke lands, or when a patched 8.0 pack exists" to: the `net8.0`
-  target is dropped, or a patched 8.0 pack exists.
+  pack, so it keeps the exposure to the 8.0 advisories, and the fallback procedure of the
+  2026-11-09 Amendment stays in force (one `NuGetAuditSuppress` item per advisory, in the smoke
+  project only; none exists as of 2026-12-07). The removal condition for such an item changes from
+  "when the move to SDK 10 and the `net10.0` smoke lands, or when a patched 8.0 pack exists" to:
+  the `net8.0` target is dropped, or a patched 8.0 pack exists.
 - **The restore audits with `NuGetAuditMode=all`.** Measured: with a `net10.0` target,
   `NuGetAuditMode` is `all`. Procedure when an advisory fails the restore: update a test-only
   dependency first; if no fixed version exists, add a `NuGetAuditSuppress` item with a comment
@@ -367,8 +371,8 @@ The decision of this ADR is unchanged. This Amendment records what became of the
   applies only to projects that are not libraries, so to the test and smoke projects and not to
   `src`. The `TreatWarningsAsErrors` property does not escalate NETSDK1138, but the `-warnaserror`
   of the smoke publish does. The EOL list of SDK 10.0.403 does not yet include `net8.0`. The
-  setting also disables the check for `net10.0`; whether that is wanted is an open question that
-  the maintainer has raised separately.
+  setting also disables the check for `net10.0`; whether that is wanted is an open question for
+  the maintainer, tracked outside this ADR.
 - **`tests/.editorconfig`** sets `dotnet_style_prefer_auto_properties = true:silent`. Reason: SDK
   10 enforces IDE0032 in the build, and the reflection-test fixtures use hand-written fields on
   purpose (field names, shadowing, `readonly` and private backing fields are the test input).

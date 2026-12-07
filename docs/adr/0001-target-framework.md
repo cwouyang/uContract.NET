@@ -157,9 +157,10 @@ System.Text.Json. The copy uses `[UnsafeAccessor]`, which .NET 8 provides.
 ### Amendment (2026-12-07): `net8.0` and `net10.0` from 3.0.0 ([#82](https://github.com/cwouyang/uContract.NET/issues/82))
 
 The decision (.NET 8 is the minimum supported framework, `net8.0` stays a target) is unchanged.
-From 3.0.0 the library multi-targets `net8.0` and `net10.0` ([PR #96](https://github.com/cwouyang/uContract.NET/pull/96)). This is the
-maintainer's decision of 2026-12-07; it carries out the direction chosen on 2026-11-09 (fifth
-Amendment of [ADR-0020](0020-contracts-enabled-by-default.md)).
+From 3.0.0 the library multi-targets `net8.0` and `net10.0` ([PR #96](https://github.com/cwouyang/uContract.NET/pull/96)). The
+direction was decided on 2026-11-09 (fifth Amendment of
+[ADR-0020](0020-contracts-enabled-by-default.md)); its implementation was approved on
+2026-12-07.
 
 - Reason: the end of support of .NET 8 (see the 2026-11-09 Amendment of ADR-0020 for the dates)
   and that decision of 2026-11-09. A consumer on .NET 8 or .NET 9 gets the `net8.0` assembly; a
