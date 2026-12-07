@@ -1009,6 +1009,7 @@ public static class Program
         if (assert && RuntimeFeature.IsDynamicCodeSupported)
         {
             Console.WriteLine("FAIL 0 Assert mode expected=Native AOT got=dynamic code supported");
+            Console.WriteLine("SUMMARY PASS=0 XFAIL=0 FAIL=1");
             return 1;
         }
 
