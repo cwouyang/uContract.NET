@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Runtime.Versioning;
 
 namespace uContract.Tests;
@@ -11,7 +10,7 @@ namespace uContract.Tests;
 // under dotnet test the latter reports the test host's framework, not the test assembly's.
 public class TestRuntimeVersionTests
 {
-    private const string FrameworkNamePrefix = ".NETCoreApp,Version=v";
+    private const string DotNetCoreIdentifier = ".NETCoreApp";
 
     [Fact]
     public void TheSuite_WhenRunningOnARuntime_RunsOnTheMajorVersionItWasBuiltFor()
@@ -30,13 +29,21 @@ public class TestRuntimeVersionTests
             .Select(attribute => attribute.FrameworkName)
             .FirstOrDefault();
 
-        if (frameworkName is null || !frameworkName.StartsWith(FrameworkNamePrefix, StringComparison.Ordinal))
+        if (frameworkName is null)
         {
             return null;
         }
 
-        string version = frameworkName[FrameworkNamePrefix.Length..];
-        string major = version.Split('.')[0];
-        return int.TryParse(major, NumberStyles.None, CultureInfo.InvariantCulture, out int result) ? result : null;
+        try
+        {
+            var framework = new FrameworkName(frameworkName);
+            return string.Equals(framework.Identifier, DotNetCoreIdentifier, StringComparison.Ordinal)
+                ? framework.Version.Major
+                : null;
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
     }
 }

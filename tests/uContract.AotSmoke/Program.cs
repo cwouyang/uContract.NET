@@ -967,6 +967,12 @@ internal sealed record Expect(
     string? ExpectedValue = null
 )
 {
+    // The message of the NotSupportedException that the .NET 10 runtime throws for the built-in Equals of an inline array.
+    // It sits here, not in Program, because a new member of Program renumbers the compiler-generated iterator names
+    // (d__N) that other output lines print.
+    public const string InlineArrayEqualsText =
+        "Calling built-in Equals() or GetHashCode() on type marked as InlineArray is invalid";
+
     public static Expect Ok { get; } = new(null, [], false);
 
     public static Expect DefaultValue { get; } = new(null, [], true);
@@ -1135,7 +1141,7 @@ public static class Program
             && thrown.Message.Contains(known.Substring, StringComparison.Ordinal);
         string status =
             report ? "INFO"
-            : known is not null && matchesKnown ? "XFAIL"
+            : matchesKnown ? "XFAIL"
             : known is not null && pass ? "XPASS"
             : pass ? "PASS"
             : "FAIL";
@@ -3016,21 +3022,19 @@ public static class Program
         // reads struct elements only with dynamic code. On net8.0 the call throws (README, inline arrays, case (2):
         // on the .NET 8 runtime without dynamic code an inline array of struct elements cannot be read); on net10.0
         // the runtime reads them and the call passes.
-        yield return new Check(
-            165,
-            "Preserved inline array of struct elements",
-            KeptBadgeBufferUnchanged,
+        yield return new Check(165, "Preserved inline array of struct elements", KeptBadgeBufferUnchanged,
 #if NET10_0
             Expect.Ok,
-#else
+#elif NET8_0
             Expect.Throws<InvalidOperationException>(
                 "cannot compare uContract.AotSmoke.KeptBadgeBuffer",
                 "dynamic code",
                 "DBC_POST=off"
             ),
+#else
+#error Name the target framework of this build for check 165.
 #endif
-            Expect.Ok
-        );
+            Expect.Ok);
 
         // Mutation: Add on the list in element 2 of the original. Visibility: DynamicDependency(All,
         // typeof(KeptListBuffer)); Old copies every element.
@@ -3075,11 +3079,11 @@ public static class Program
 #if NET10_0
             // ADR-0021, "Known limitation: a struct or a record class that nothing preserves": on the .NET 10 runtime
             // the built-in Equals throws NotSupportedException.
-            Expect.Throws<NotSupportedException>(
-                "Calling built-in Equals() or GetHashCode() on type marked as InlineArray is invalid"
-            ),
-#else
+            Expect.Throws<NotSupportedException>(Expect.InlineArrayEqualsText),
+#elif NET8_0
             Expect.Ok,
+#else
+#error Name the target framework of this build for check 169.
 #endif
             Expect.Ok
         );
@@ -3136,11 +3140,11 @@ public static class Program
 #if NET10_0
             // ADR-0021, "Known limitation: a struct or a record class that nothing preserves": on the .NET 10 runtime
             // the built-in Equals throws NotSupportedException, so this check no longer controls check 169.
-            Expect.Throws<NotSupportedException>(
-                "Calling built-in Equals() or GetHashCode() on type marked as InlineArray is invalid"
-            ),
-#else
+            Expect.Throws<NotSupportedException>(Expect.InlineArrayEqualsText),
+#elif NET8_0
             Expect.Throws<PostconditionViolationException>("Inner"),
+#else
+#error Name the target framework of this build for check 174.
 #endif
             Expect.Ok
         );
@@ -3172,11 +3176,11 @@ public static class Program
 #if NET10_0
             // ADR-0021, "Known limitation: a struct or a record class that nothing preserves": on the .NET 10 runtime
             // the built-in Equals throws NotSupportedException.
-            Expect.Throws<NotSupportedException>(
-                "Calling built-in Equals() or GetHashCode() on type marked as InlineArray is invalid"
-            ),
-#else
+            Expect.Throws<NotSupportedException>(Expect.InlineArrayEqualsText),
+#elif NET8_0
             Expect.Ok,
+#else
+#error Name the target framework of this build for check 176.
 #endif
             Expect.Ok
         );
@@ -3191,14 +3195,14 @@ public static class Program
 #if NET10_0
             // ADR-0021, "Known limitation: a struct or a record class that nothing preserves": on the .NET 10 runtime
             // the built-in Equals throws NotSupportedException, so this check no longer controls check 176.
-            Expect.Throws<NotSupportedException>(
-                "Calling built-in Equals() or GetHashCode() on type marked as InlineArray is invalid"
-            ),
-#else
+            Expect.Throws<NotSupportedException>(Expect.InlineArrayEqualsText),
+#elif NET8_0
             Expect.Throws<InvalidOperationException>(
                 "EnsureAssignable cannot compare uContract.AotSmoke.UnseenListBufferRecord",
                 "UnseenRecordHolder.Inner"
             ),
+#else
+#error Name the target framework of this build for check 177.
 #endif
             Expect.Ok
         );
