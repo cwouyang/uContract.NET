@@ -21,6 +21,7 @@
 - **Amended**: 2026-11-02 — the top level of `EnsureAssignable<T>()` compares the runtime type of the two values, so "the top level comparing the members of `typeof(T)`" no longer holds; R6 and R7 compare a sequence by the class chain of its runtime type; under Native AOT R8 also covers a nested class of yours that shows no declared member, and its message names the type in C# syntax; two different instances of a shared type as `T` are a violation by reference (#40 item 2, [ADR-0026](0026-top-level-runtime-type-comparison.md)); the smoke program has 139 checks; see the twelfth Amendment under Implementation Notes
 - **Amended**: 2026-11-08 — `EnsureAssignable<T>()` leaves out a public property of a byref-like type (`Span<T>`, `ReadOnlySpan<T>`, a `ref struct`), which reflection cannot read and which made it throw `NotSupportedException`; the fields behind it are still compared, and under Native AOT it does not count as a visible member (a variant in which it counted was measured and rejected), and the "cannot compare" messages say so; for R6 it still counts as a member declared on a class of yours; D9 and the "untouched" statement on the byref-like property in the #52 amendment are qualified (#40); the smoke program has 160 checks; see the thirteenth Amendment under Implementation Notes
 - **Amended**: 2026-11-10 — an `[InlineArray]` struct is compared element by element wherever the comparison meets two values of one inline-array type, and its built-in `Equals` is never asked; a struct whose built-in `Equals` would reach an inline array's is compared by its fields without it; `Old<T>()` copies every element of an inline array; R3 step 3 loses its `[InlineArray]` exclusion, and the Known Limitations on `[InlineArray]` structs and on inline arrays of references are narrowed to fixed-size buffers (#84); the smoke checks are listed in the ADR-0021 amendment of 2026-11-10; see the fourteenth Amendment under Implementation Notes
+- **Amended**: 2026-12-07 — the "Test on the .NET 10 runtime" CI step (`DOTNET_ROLL_FORWARD=LatestMajor`) is removed and the tests build for `net10.0`; the stand-ins `LockStandIn.cs` and `ReadOnlySetStandIn.cs` are compiled for `net8.0` only ([issue #82](https://github.com/cwouyang/uContract.NET/issues/82), [PR #96](https://github.com/cwouyang/uContract.NET/pull/96)); see the fifteenth Amendment under Implementation Notes
 
 ---
 
@@ -1318,6 +1319,9 @@ timed out. "The call" is `EnsureAssignable(x, Contract.Old(() => x))` unless a l
 | two different `Worker`s as `<object>` and as `<IDisposable>` | no exception |
 | `object box = 5; EnsureAssignable(box, box)` | no exception |
 | the value factory of a class derived from `Lazy<int>`, the pair | the factory ran |
+
+> **Annotation (2026-12-07):** `LockStandIn.cs` is now compiled for `net8.0` only (fifteenth
+> Amendment below). The text above is kept as written.
 
 Also measured on `71b2e4e`:
 
@@ -4226,6 +4230,10 @@ runtime and has none here; tests that pinned element 0 or the old top-level resu
 new result. Native
 AOT: the smoke checks listed in the ADR-0021 amendment of this date.
 
+> **Annotation (2026-12-07):** the roll-forward run named above (`DOTNET_ROLL_FORWARD=LatestMajor`)
+> was also a CI step, "Test on the .NET 10 runtime". That step is removed (fifteenth Amendment
+> below). The text above is kept as written.
+
 **Known limitations.** This is the full list of the known limitations of #84; the CHANGELOG entry carries
 the same list for users, and the README, API_REFERENCE and the XML remarks of `EnsureAssignable<T>()` point
 here. The first seven were put to the maintainer and accepted (spec revisions 12, 16, 17, 18, 19, 21 and
@@ -4325,6 +4333,27 @@ above); rule S; D9; and the patterns, which apply as before except to an inline 
 which is compared as a whole ([ADR-0026](0026-top-level-runtime-type-comparison.md), second Amendment). The smoke checks of #84 are listed in
 the amendment of ADR-0021 dated 2026-11-10.
 
+
+### Amendment (2026-12-07): The roll-forward CI step is removed; the stand-ins are `net8.0` only ([#82](https://github.com/cwouyang/uContract.NET/issues/82))
+
+The decision is unchanged. This Amendment annotates two statements in the text above; both are
+kept as written. The work is [PR #96](https://github.com/cwouyang/uContract.NET/pull/96).
+
+- **The CI step "Test on the .NET 10 runtime" is removed.** It ran the `net8.0` tests with
+  `DOTNET_ROLL_FORWARD=LatestMajor`, as in the fourteenth Amendment (2026-11-10), which says the
+  suite passed on the .NET 10.0.14 runtime that way. The runners now carry .NET 11.0.0, so the
+  roll-forward reached 11, not 10. The tests now build for `net10.0` and run on the .NET 10
+  runtime, and the `net8.0` build runs on the .NET 8 runtime; the runtime guard checks each
+  assembly's own target major. Testing on the newest runtime major (.NET 11) is a non-goal of this
+  change and is a follow-up.
+- **The stand-ins are `net8.0` only.** Where the text above names `LockStandIn.cs`, the stand-in
+  is compiled for `net8.0` only, as is `ReadOnlySetStandIn.cs`: built for .NET 10, both clash with
+  .NET 10 types (CS0436, [ADR-0020](0020-contracts-enabled-by-default.md), 2026-11-09 Amendment).
+  The two `DerivedLock` theory rows exist only for `net8.0`, because `System.Threading.Lock` is
+  sealed from .NET 9 (CS0509).
+- **Test counts, as of 2026-12-07** (Windows): `net8.0` 1679 passed, 45 skipped; `net10.0` 1708
+  passed, 14 skipped. The counts change with every commit.
+
 ---
 
 ## References
@@ -4381,3 +4410,4 @@ the amendment of ADR-0021 dated 2026-11-10.
 | 2026-11-02 | Amended     | The top level compares the runtime type of the two values; R6 and R7 compare a sequence by the class chain of its runtime type; R8 also covers a nested class of yours that shows no declared member under Native AOT, and names the type in C# syntax (#40 item 2); decision in ADR-0026; 139 smoke checks. `Old<T>()` unchanged. See Implementation Notes > twelfth Amendment. |
 | 2026-11-08 | Amended     | A public property of a byref-like type is not compared, at any level, with no message; the fields behind it are; under Native AOT it does not count as a visible member, after the variant in which it counted was measured and rejected, and the "cannot compare" messages say so; for R6 it still counts as a member of yours (#40, the byref-like property); 160 smoke checks. `Old<T>()` unchanged. See Implementation Notes > thirteenth Amendment. |
 | 2026-11-10 | Amended     | An `[InlineArray]` struct is compared element by element (IA1), its built-in `Equals` never asked; holder structs and structs that hold one at run time are compared by their fields without their `Equals`; `Old<T>()` copies every element; R3 step 3 loses its `[InlineArray]` exclusion; the two Known Limitations on inline arrays are narrowed to fixed-size buffers; seven limitations accepted by the user (spec revisions 12, 16, 17, 18, 19, 21 and 22) and four found in review recorded (#84); smoke checks listed in ADR-0021. Decision unchanged. See Implementation Notes > fourteenth Amendment. |
+| 2026-12-07 | Amended     | The "Test on the .NET 10 runtime" CI step is removed (the runners carry .NET 11, so the roll-forward reached 11) and the tests build for `net10.0`; `LockStandIn.cs` and `ReadOnlySetStandIn.cs` are `net8.0` only (issue #82, PR #96). Decision unchanged. See Implementation Notes > fifteenth Amendment. |

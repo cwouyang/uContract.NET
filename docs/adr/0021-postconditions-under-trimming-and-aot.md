@@ -20,6 +20,7 @@
 - **Amended**: 2026-11-02 — the top level of `EnsureAssignable<T>()` compares the runtime type of the two values; under Native AOT a runtime type other than `T` that shows no declared member, or has no visible members, throws "cannot compare", also for equal values; the "cannot compare" messages name the type in C# syntax; the `System.Object` exemption no longer covers `EnsureAssignable<object>` for values of another runtime type; the gap list of the Known Limitations is settled; three more `IL2070` suppressions; smoke check 100 changes and checks 109 to 152 are added (140 to 152 on 2026-11-03; this line said 109 to 139 until 2026-11-08) (#40, [ADR-0026](0026-top-level-runtime-type-comparison.md)); see the eleventh Amendment under Implementation Notes
 - **Amended**: 2026-11-08 — `EnsureAssignable<T>()` does not compare a public property of a byref-like type, and the "no members visible" rule does not count such a property as a visible member; the unreadable-property rule does not reach it; its "cannot compare" messages say so when reflection lists such properties; smoke checks 153 to 160 (#40, [ADR-0022](0022-faithful-old-copies-and-robust-comparison.md)); see the twelfth Amendment under Implementation Notes
 - **Amended**: 2026-11-10 — `EnsureAssignable<T>()` compares an `[InlineArray]` struct element by element, and throws "cannot compare" in three cases where it cannot read or `Old<T>()` could not copy the elements; the library uses dynamic code in one place, only when it is supported, with one `IL3050` suppression; a struct or a record class that nothing preserves is decided by its own `Equals`, also when it holds an inline array (a known limitation; the full list of the known limitations of #84 is in the ADR-0022 amendment of this date); smoke checks listed in the Amendment (#84, [ADR-0022](0022-faithful-old-copies-and-robust-comparison.md)); see the thirteenth Amendment under Implementation Notes
+- **Amended**: 2026-12-07 — `net10.0` Native AOT measurements (win-x64 and linux-x64): check 89 still fails (#85) and is reported as XFAIL; checks 165, 169, 174, 176 and 177 have per-target expectations; the "not measured" statement of the known limitation on a struct or a record class that nothing preserves is now measured for .NET 10; `net8.0` passes 177 of 177 ([issue #82](https://github.com/cwouyang/uContract.NET/issues/82), [PR #96](https://github.com/cwouyang/uContract.NET/pull/96)); see the fourteenth Amendment under Implementation Notes
 
 ---
 
@@ -853,6 +854,63 @@ With `DBC_POST=off` every check expects no exception, and check 168 the value `d
 
 Unchanged: the "no members visible" rule and its messages, the rule for a runtime type that shows no declared member and its messages, the unreadable-property rule, the annotations and the attributes of `Old<T>()` and of `EnsureAssignable<T>()`, the other suppressions, and the other decisions of this ADR.
 
+
+### Amendment (2026-12-07): `net10.0` Native AOT measurements ([#82](https://github.com/cwouyang/uContract.NET/issues/82))
+
+The decision is unchanged. The thirteenth Amendment (2026-11-10) measured the smoke program as
+`net8.0` only; the smoke now runs on both targets ([ADR-0020](0020-contracts-enabled-by-default.md),
+sixth Amendment). This Amendment records the first Native AOT runs of the `net10.0` assembly. The
+thirteenth Amendment is kept as written. Where it says "the smoke program is published as net8.0,
+so no Native AOT build on the .NET 9 runtime or later was run", that is no longer so for the
+.NET 10 runtime.
+
+**Measured on win-x64**, locally, with SDK 10.0.403 and ILCompiler 10.0.14 for `net10.0` and 8.0.33
+for `net8.0`:
+
+- `net10.0`, postconditions on, before per-target expectations: exactly checks 89, 165, 169, 174, 176
+  and 177 failed.
+- `net10.0` with `DBC_POST=off`: 177 of 177 passed.
+- `net8.0`: 177 of 177 passed, with postconditions on and with `DBC_POST=off`.
+- `net10.0`, postconditions on, after per-target expectations: PASS=176, XFAIL=1 (check 89),
+  FAIL=0.
+
+**Measured on linux-x64 in CI** (run 47773241010, SDK 10.0.404): `net8.0` 177 of 177 `PASS` with
+postconditions on and with `DBC_POST=off`; `net10.0`, postconditions on, PASS=176, XFAIL=1 (check
+89, [#85](https://github.com/cwouyang/uContract.NET/issues/85)), FAIL=0; `net10.0` with `DBC_POST=off`, PASS=177. The CI log does not print the
+ILCompiler version, so no ILCompiler version is stated for the CI run.
+
+**Check 89** still fails on `net10.0` (#85): it is reported as a known failure (XFAIL) so that the
+job stays green and a change of its outcome is still seen. It is the case that statement 5 of the
+`IL2070` justification of the 2026-10-12 Amendment describes as possible but not measured.
+
+**Checks 165, 169, 174, 176 and 177 have per-target expectations.** Measured under Native AOT, on
+win-x64 and on linux-x64:
+
+| Check | `net8.0` (.NET 8 runtime) | `net10.0` (.NET 10 runtime) |
+|---|---|---|
+| 165 | `InvalidOperationException` ("dynamic code", `DBC_POST=off`), as in the table of the thirteenth Amendment | no exception: the .NET 10 runtime reads the struct elements |
+| 169 | no exception (the known limitation) | `NotSupportedException`: "Calling built-in Equals() or GetHashCode() on type marked as InlineArray is invalid" |
+| 174 | violation `Inner` | the same `NotSupportedException` |
+| 176 | no exception (the known limitation) | the same `NotSupportedException` |
+| 177 | `InvalidOperationException` ("cannot compare ...") | the same `NotSupportedException` |
+
+The README case (2) of the section "Trimming and Native AOT" is specific to the .NET 8 runtime.
+
+**Known limitation: a struct or a record class that nothing preserves, now measured for .NET 10.**
+That paragraph of the thirteenth Amendment says that on the .NET 10 runtime the built-in `Equals`
+throws `NotSupportedException` ("not measured: no Native AOT build on .NET 10 was run"). It is now
+measured: checks 169, 174, 176 and 177 throw it under Native AOT on .NET 10. The limitation
+therefore differs by runtime: on the .NET 8 runtime a difference in a later element passes; on the
+.NET 10 runtime the call throws `NotSupportedException`. The ways out are unchanged.
+
+**Checks 174 and 177 lose their control role on .NET 10.** On the .NET 8 runtime, check 174 is the
+control of check 169 and check 177 the control of check 176 (the same fixture with element 0
+different, which the built-in `Equals` sees). On .NET 10 both pairs throw the same
+`NotSupportedException`, so those two checks no longer show that the `Equals` that decides sees
+element 0; they only pin the outcome per target.
+
+Unchanged: the annotations, the suppressions, the messages and the other decisions of this ADR.
+
 ---
 
 ## References
@@ -892,3 +950,4 @@ Unchanged: the "no members visible" rule and its messages, the rule for a runtim
 | 2026-11-02 | Amended     | The top level compares the runtime type (#40 item 2); under Native AOT a runtime type other than `T` that shows no declared member or has no visible members throws; messages name the type in C# syntax; the gap list is settled; three more `IL2070` suppressions; smoke check 100 changed, checks 109 to 152 added (140 to 152 on 2026-11-03); decision in ADR-0026. Annotations unchanged. See Implementation Notes > eleventh Amendment. |
 | 2026-11-08 | Amended     | A public property of a byref-like type is not compared and does not count as a visible member for the "no members visible" rule; the unreadable-property rule does not reach it; the "cannot compare" messages say so when reflection lists such properties; smoke checks 153 to 160 (#40); the Status line of the 2026-11-02 amendment corrected to checks 109 to 152; decision in ADR-0022. Annotations unchanged. See Implementation Notes > twelfth Amendment. |
 | 2026-11-10 | Amended     | Inline arrays (#84): three "cannot compare" cases (element field not visible; struct elements on the .NET 8 runtime without dynamic code; struct elements that `Old<T>()` could not copy without dynamic code, on both runtimes since revision 22), each with only the ways out that work; dynamic code in `StructElements.Instantiate` only when supported, with the library's one `IL3050` suppression; a struct or a record class that nothing preserves and that holds an inline array is decided by its own `Equals` (known limitation); smoke checks listed in the Amendment; decision in ADR-0022. Annotations unchanged. See Implementation Notes > thirteenth Amendment. |
+| 2026-12-07 | Amended     | `net10.0` Native AOT measured on win-x64 (ILCompiler 10.0.14) and linux-x64 (CI): check 89 still fails (#85), reported as XFAIL; checks 165, 169, 174, 176 and 177 have per-target expectations; the .NET 10 outcome of the struct or record class that nothing preserves is measured (`NotSupportedException`); checks 174 and 177 no longer control 169 and 176 on .NET 10; `net8.0` passes 177 of 177 (issue #82, PR #96). Decision unchanged. See Implementation Notes > fourteenth Amendment. |
